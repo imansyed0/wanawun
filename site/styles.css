@@ -216,6 +216,28 @@ p { margin: 8px 0 12px; }
 .join .signup button[disabled] { opacity: 0.7; cursor: default; }
 .join-success:focus { outline: none; }
 
+/* Beta instructions, shown on the /join success card and on /join/thanks/.
+   The links are the point of the page now -- the email is only a second copy
+   -- so each one is a full-width tap target rather than an inline link. */
+.join-steps { margin: 16px 0 4px; }
+.join-steps h3 { margin: 22px 0 6px; }
+.join-steps h3:first-child { margin-top: 0; }
+.join-steps ol { margin: 0 0 10px; padding-left: 20px; }
+.join-steps li { margin: 0 0 6px; }
+.join-steps .cta {
+  display: block;
+  text-align: center;
+  background: var(--primary);
+  color: #FFFFFF;
+  text-decoration: none;
+  border-radius: var(--radius);
+  padding: 13px 18px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+.join-steps .cta:hover { background: var(--primary-dark); color: #FFFFFF; }
+.join-steps .note { color: var(--text-secondary); font-size: 15px; margin: 4px 0 0; }
+
 .feature-grid {
   display: grid;
   grid-template-columns: 1fr;

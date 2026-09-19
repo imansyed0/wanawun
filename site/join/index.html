@@ -88,7 +88,8 @@
 
     <section class="signup join-success" id="join-success" tabindex="-1" hidden aria-live="polite">
       <h2>Thank you! You're on the list.</h2>
-      <p>Thanks for signing up. We've emailed you a link to get the Wanwun beta on your phone. It should arrive in a few minutes. If you can't find it, check your spam or promotions folder.</p>
+      <p>Here's how to get the Wanwun beta on your phone, right now. We've emailed you a copy of these instructions as well.</p>
+      <div class="join-steps" id="join-steps"></div>
       <p>Questions? Email <a href="mailto:hello@wanwun.org">hello@wanwun.org</a>.</p>
       <p><a href="/">Learn more about Wanwun →</a></p>
     </section>
@@ -113,6 +114,44 @@
       var submit = document.getElementById('join-submit');
       var submitError = document.getElementById('join-submit-error');
       var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+      // These three links are also sent by email from
+      // netlify/functions/submission-created.mjs. There is no build step
+      // shared between a static page and a Netlify function, so they are
+      // duplicated on purpose -- change them in both places together.
+      var IOS_LINK = 'https://testflight.apple.com/join/dM2tsXYj';
+      var ANDROID_GROUP = 'https://groups.google.com/g/wanwun-android-beta-testers';
+      var ANDROID_APP = 'https://play.google.com/store/apps/details?id=org.koshur.wanawun';
+
+      // Showing the links beats emailing them: the QR code is scanned on a
+      // phone, which is the same phone the app installs on. The email is a
+      // spare copy, so a send failure no longer costs anyone their invite.
+      // Built from constants only -- nothing the visitor typed goes in here.
+      function stepsFor(device) {
+        var wantsIos = device === 'iphone' || device === 'both';
+        var wantsAndroid = device === 'android' || device === 'both';
+        var heading = wantsIos && wantsAndroid;
+        var out = '';
+
+        if (wantsIos) {
+          out += (heading ? '<h3>iPhone</h3>' : '') +
+            '<ol><li>Install the <strong>TestFlight</strong> app from the App Store.</li>' +
+            '<li>Then open this link on your iPhone:</li></ol>' +
+            '<a class="cta" href="' + IOS_LINK + '">Get the beta on TestFlight</a>';
+        }
+
+        if (wantsAndroid) {
+          out += (heading ? '<h3>Android</h3>' : '') +
+            '<ol><li>Join the testers group, signed in with the Google account you use on the Play Store.</li>' +
+            '<li>Then open the Play Store listing and tap <strong>Install</strong>.</li></ol>' +
+            '<a class="cta" href="' + ANDROID_GROUP + '">1. Join the testers group</a>' +
+            '<a class="cta" href="' + ANDROID_APP + '">2. Open Wanwun on Google Play</a>' +
+            '<p class="note">Play only shows the app to testers in that group, so join it first. ' +
+            'If Play says the app isn\'t available, give it a few minutes after joining and try again.</p>';
+        }
+
+        return out || '<p>We\'ll email you the beta link for your phone shortly.</p>';
+      }
       var PHONE_RE = /^\+?[0-9\s().-]{6,}$/;
       function setError(input, errorId, show) {
         var el = document.getElementById(errorId);
@@ -177,6 +216,7 @@
         })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
+            document.getElementById('join-steps').innerHTML = stepsFor(form.elements.device.value);
             card.hidden = true;
             success.hidden = false;
             window.scrollTo(0, 0);

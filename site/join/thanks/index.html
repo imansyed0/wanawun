@@ -18,7 +18,34 @@
 
   <main class="container join">
     <h1>Thank you! You're on the list.</h1>
-    <p class="lede">Thanks for signing up. We've emailed you a link to get the Wanwun beta on your phone. It should arrive in a few minutes. If you can't find it, check your spam or promotions folder.</p>
+    <p class="lede">Here's how to get the Wanwun beta on your phone. We've emailed you a copy of these instructions as well.</p>
+
+    <!--
+      This page is the no-JavaScript fallback: the form posts here natively,
+      and nothing carries the device choice across, so both sets of steps are
+      shown. With JavaScript the visitor never lands here -- the success card
+      on /join/ shows only the platform they picked.
+    -->
+    <section class="signup">
+      <div class="join-steps">
+        <h3>iPhone</h3>
+        <ol>
+          <li>Install the <strong>TestFlight</strong> app from the App Store.</li>
+          <li>Then open this link on your iPhone:</li>
+        </ol>
+        <a class="cta" href="https://testflight.apple.com/join/dM2tsXYj">Get the beta on TestFlight</a>
+
+        <h3>Android</h3>
+        <ol>
+          <li>Join the testers group, signed in with the Google account you use on the Play Store.</li>
+          <li>Then open the Play Store listing and tap <strong>Install</strong>.</li>
+        </ol>
+        <a class="cta" href="https://groups.google.com/g/wanwun-android-beta-testers">1. Join the testers group</a>
+        <a class="cta" href="https://play.google.com/store/apps/details?id=org.koshur.wanawun">2. Open Wanwun on Google Play</a>
+        <p class="note">Play only shows the app to testers in that group, so join it first. If Play says the app isn't available, give it a few minutes after joining and try again.</p>
+      </div>
+    </section>
+
     <p>Questions? Email <a href="mailto:hello@wanwun.org">hello@wanwun.org</a>.</p>
     <p><a href="/">Learn more about Wanwun →</a></p>
   </main>
