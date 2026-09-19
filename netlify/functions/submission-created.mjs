@@ -3,9 +3,17 @@
  *
  * Netlify runs a function named `submission-created` automatically for every
  * verified (non-spam) Netlify Forms submission. This one ignores every form
- * except "join" and sends the person a single email over SMTP through the
- * wanwun.org Namecheap Private Email mailbox, with the right beta
- * instructions for the phone they chose (iphone / android / both).
+ * except "join" and sends the person a single email through Resend, with the
+ * right beta instructions for the phone they chose (iphone / android / both).
+ *
+ * This used to go over SMTP through the wanwun.org Namecheap Private Email
+ * mailbox. It was moved to Resend after a gathering: the mailbox has an
+ * hourly send cap, a QR code in front of a room blew straight through it, and
+ * Private Email started answering
+ *   554 5.7.1 Reject: too many messages from sender in last 60 minutes
+ * after only a handful of sends. Everyone after that saw "we have emailed
+ * you a link" and got nothing. Resend's limits are far higher, and the
+ * retry below absorbs the bursts that remain.
  *
  * Android closed testing is gated on the Google Group
  * wanwun-android-beta-testers@googlegroups.com: the Play listing only shows
@@ -15,13 +23,10 @@
  *
  * Setup:
  *   1. In Netlify (Site configuration > Environment variables) set:
- *        SMTP_USER  full mailbox address, e.g. hello@wanwun.org
- *        SMTP_PASS  that mailbox's password
- *      Optional: SMTP_HOST (default mail.privateemail.com), SMTP_PORT
- *      (default 465, implicit TLS), EMAIL_FROM (default "Wanwun <SMTP_USER>").
- *      EMAIL_FROM must use the SMTP_USER address (or an alias of that
- *      mailbox), otherwise Private Email rejects or spoof-flags the message.
- *      Redeploy after changing env vars.
+ *        RESEND_API_KEY  an API key from resend.com with send permission
+ *      Optional: EMAIL_FROM (default "Wanwun <hello@wanwun.org>").
+ *      EMAIL_FROM must be on a domain verified in Resend, otherwise Resend
+ *      answers 403 and nothing goes out. Redeploy after changing env vars.
  *   2. Make sure the Google Group is publicly joinable AND publicly visible
  *      (Group settings > Privacy): "Who can join group" = "Anyone on the web
  *      can join", plus "Who can see group" / "Who can view conversations" =
@@ -30,20 +35,26 @@
  *      never reach the Join button. "Ask to join" would leave them stuck
  *      waiting for approval.
  *
- * nodemailer is bundled by esbuild (netlify.toml [functions] node_bundler).
- * Always returns 200 so a mail problem never affects the form submission;
- * failures are logged (never the password) in Netlify > Logs > Functions.
+ * Every email is BCC'd to hello@wanwun.org, so the inbox is a durable record
+ * of what actually went out -- Netlify only keeps function logs for a short
+ * window, which made "did this person ever get their link?" unanswerable.
+ *
+ * No dependencies: Resend is called over its REST API with the runtime's own
+ * fetch. Always returns 200 so a mail problem never affects the form
+ * submission; failures are logged (never the key) in Netlify > Logs >
+ * Functions.
  */
 
-import nodemailer from 'nodemailer';
 
 const IOS_TESTFLIGHT_LINK = 'https://testflight.apple.com/join/dM2tsXYj';
 const ANDROID_GROUP_LINK = 'https://groups.google.com/g/wanwun-android-beta-testers';
 const ANDROID_BETA_LINK = 'https://play.google.com/store/apps/details?id=org.koshur.wanawun';
 
-const DEFAULT_SMTP_HOST = 'mail.privateemail.com';
-const DEFAULT_SMTP_PORT = 465;
+const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+const DEFAULT_FROM = 'Wanwun <hello@wanwun.org>';
 const REPLY_TO = 'hello@wanwun.org';
+const ARCHIVE_BCC = 'hello@wanwun.org';
+const MAX_ATTEMPTS = 3;
 
 function escapeHtml(value) {
   return String(value)
@@ -129,6 +140,61 @@ export function buildEmail({ name, device } = {}) {
   };
 }
 
+// Netlify allows a synchronous function 10s, so the whole retry budget has to
+// stay well inside it: 0.6s + 1.8s of waiting, plus the requests themselves.
+const backoff = (attempt) => new Promise((r) => setTimeout(r, 600 * Math.pow(3, attempt - 1)));
+
+/*
+ * Post one email to Resend, retrying only the failures a retry can fix.
+ *
+ * Resend rate-limits to a couple of requests a second, and a QR code in front
+ * of a room produces exactly that burst -- so a 429 here is an ordinary
+ * condition, not an exception, and it is the shape of failure that silently
+ * lost sign-ups over SMTP. 5xx gets the same treatment. Everything else
+ * (401 bad key, 403 unverified sending domain, 422 malformed payload) fails
+ * identically on a second attempt, so those return straight away.
+ */
+export async function sendViaResend(apiKey, message) {
+  let lastError = 'no attempt made';
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    let res;
+    try {
+      res = await fetch(RESEND_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(message),
+      });
+    } catch (err) {
+      lastError = `network error: ${err?.message || err}`;
+      if (attempt === MAX_ATTEMPTS) break;
+      await backoff(attempt);
+      continue;
+    }
+
+    const body = await res.text();
+    if (res.ok) {
+      let id = '';
+      try {
+        id = JSON.parse(body)?.id || '';
+      } catch {
+        // A 2xx with an unparseable body still means Resend accepted it.
+      }
+      return { ok: true, id, attempts: attempt };
+    }
+
+    // Resend puts the reason in the body; it carries no credentials.
+    lastError = `HTTP ${res.status} ${body.slice(0, 300)}`;
+    if (!(res.status === 429 || res.status >= 500) || attempt === MAX_ATTEMPTS) break;
+    await backoff(attempt);
+  }
+
+  return { ok: false, error: lastError };
+}
+
 const ok = () => ({ statusCode: 200, body: 'ok' });
 
 export const handler = async (event) => {
@@ -149,40 +215,33 @@ export const handler = async (event) => {
     return ok();
   }
 
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  if (!user || !pass) {
-    const missing = [!user && 'SMTP_USER', !pass && 'SMTP_PASS'].filter(Boolean).join(' and ');
-    console.error(`submission-created: ${missing} not set, beta email not sent`);
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error('submission-created: RESEND_API_KEY not set, beta email not sent');
     return ok();
   }
 
-  const host = process.env.SMTP_HOST || DEFAULT_SMTP_HOST;
-  const port = Number(process.env.SMTP_PORT) || DEFAULT_SMTP_PORT;
   const { subject, text, html } = buildEmail({ name: data.name, device: data.device });
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465, // 465 = implicit TLS; 587 would upgrade via STARTTLS
-      auth: { user, pass },
-    });
-    const info = await transporter.sendMail({
-      from: process.env.EMAIL_FROM || `Wanwun <${user}>`,
-      to: email,
-      replyTo: REPLY_TO,
-      subject,
-      text,
-      html,
-    });
-    console.log(`submission-created: beta email sent (${info?.messageId || 'no message id'})`);
-  } catch (err) {
-    // Log only safe fields: nodemailer errors don't include the password,
-    // but avoid dumping the whole object (it can carry the transport config).
-    console.error(
-      `submission-created: SMTP send failed via ${host}:${port}: ${err?.code || ''} ${err?.responseCode || ''} ${err?.message || err}`
-    );
+  const result = await sendViaResend(apiKey, {
+    from: process.env.EMAIL_FROM || DEFAULT_FROM,
+    to: [email],
+    bcc: [ARCHIVE_BCC],
+    reply_to: REPLY_TO,
+    subject,
+    text,
+    html,
+  });
+
+  // Both lines name the recipient on purpose. Netlify never retries an event
+  // function once it has answered, and answering non-200 buys no retry either,
+  // so a failure here is final until someone mails that person by hand -- the
+  // log (and the BCC) is what makes that backfill possible at all.
+  if (result.ok) {
+    const retried = result.attempts > 1 ? ` after ${result.attempts} attempts` : '';
+    console.log(`submission-created: beta email sent to ${email} (${result.id || 'no id'})${retried}`);
+  } else {
+    console.error(`submission-created: beta email FAILED for ${email} -- ${result.error}`);
   }
 
   return ok();

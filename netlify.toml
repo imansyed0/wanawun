@@ -6,7 +6,8 @@
 
 # Netlify Functions. submission-created.mjs runs automatically on every
 # verified Netlify Forms submission and emails /join sign-ups their beta link
-# over SMTP. esbuild bundles nodemailer into the function.
+# through Resend. It needs RESEND_API_KEY in the site's environment variables
+# and has no npm dependencies of its own.
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"

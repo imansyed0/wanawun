@@ -56,3 +56,6 @@ yarn-error.*
 
 # generated preview HTML (regenerate via data/preview_ciil_locally.js etc.)
 /data/preview/
+
+# Backfill ledger for scripts/backfillJoinEmails.mjs (contains sign-up emails)
+.backfill-join-sent.json
