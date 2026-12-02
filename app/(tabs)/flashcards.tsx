@@ -5,6 +5,7 @@ import {
   Animated,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,7 +16,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Card } from '@/src/components/ui/Card';
 import { Button } from '@/src/components/ui/Button';
-import { ScreenHeaderDecoration } from '@/src/components/ui/KashmiriPattern';
+import { DailyLimitSheet } from '@/src/components/flashcards/DailyLimitSheet';
+import { FolderSheet } from '@/src/components/flashcards/FolderSheet';
 import { BorderRadius, Colors, FontFamily, FontSize, LineHeight, Spacing } from '@/src/constants/theme';
 import { playAudio, stopAudio } from '@/src/services/audioService';
 import { getGlossaryWords } from '@/src/services/wordService';
@@ -24,9 +26,27 @@ import {
   cardKeyFor,
   loadDeck,
   saveCardReview,
+  wordContentKey,
   type DeckItem,
 } from '@/src/services/srsService';
 import {
+  getFolders,
+  newFolderId,
+  saveFolders,
+  type FlashcardFolder,
+} from '@/src/services/flashcardFolderService';
+import {
+  dailyLimitLabel,
+  getDailyLimit,
+  getDoneToday,
+  newCardsCapFor,
+  setDailyLimit as persistDailyLimit,
+  setDoneToday as persistDoneToday,
+  type DailyLimit,
+} from '@/src/services/flashcardSettingsService';
+import { fitCardText } from '@/src/lib/cardTextFit';
+import {
+  countIntroducedToday,
   formatDuration,
   pickNextCard,
   previewIntervals,
@@ -100,7 +120,8 @@ export default function FlashcardsScreen() {
   // the same 800pt screen gives a roomy card with the explanation closed and a
   // cramped one with it open, so keying the card's own type sizes to the window
   // let its contents overrun it between the breakpoints.
-  const [cardHeight, setCardHeight] = useState(0);
+  const [cardBox, setCardBox] = useState({ width: 0, height: 0 });
+  const cardHeight = cardBox.height;
   const cardCompact = cardHeight > 0 && cardHeight < 300;
   const cardShort = cardHeight > 0 && cardHeight < 250;
 
@@ -115,12 +136,55 @@ export default function FlashcardsScreen() {
   const [nowTick, setNowTick] = useState(() => Date.now());
   const swipeX = useRef(new Animated.Value(0)).current;
 
-  const current = useMemo(
-    () => deck.find((item) => item.card.key === currentKey) ?? null,
-    [deck, currentKey]
+  // Folders ("themes"): null shows the whole glossary.
+  const [folders, setFolders] = useState<FlashcardFolder[]>([]);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [editingFolder, setEditingFolder] = useState<FlashcardFolder | null>(null);
+  const [editingIsNew, setEditingIsNew] = useState(false);
+
+  // Cards per day, and how many have been answered today.
+  const [dailyLimit, setDailyLimitState] = useState<DailyLimit>(null);
+  const [doneToday, setDoneTodayState] = useState(0);
+  // "Keep going" after the day's cards are done. Session-only on purpose:
+  // tomorrow starts with the limit back in place.
+  const [pastLimit, setPastLimit] = useState(false);
+  const [limitSheetOpen, setLimitSheetOpen] = useState(false);
+
+  const activeFolder = useMemo(
+    () => folders.find((folder) => folder.id === activeFolderId) ?? null,
+    [folders, activeFolderId]
   );
-  const cards = useMemo(() => deck.map((item) => item.card), [deck]);
-  const summary = useMemo(() => summarizeQueue(cards, nowTick), [cards, nowTick]);
+  // The deck being studied: the whole glossary, or one folder of it.
+  const activeDeck = useMemo(() => {
+    if (!activeFolder) return deck;
+    const keys = new Set(activeFolder.wordKeys);
+    return deck.filter((item) => keys.has(wordContentKey(item.word)));
+  }, [activeFolder, deck]);
+  const glossaryWords = useMemo(
+    () => deck.filter((item) => item.direction === 'k2e').map((item) => item.word),
+    [deck]
+  );
+
+  const current = useMemo(
+    () => activeDeck.find((item) => item.card.key === currentKey) ?? null,
+    [activeDeck, currentKey]
+  );
+  const allCards = useMemo(() => deck.map((item) => item.card), [deck]);
+  const cards = useMemo(() => activeDeck.map((item) => item.card), [activeDeck]);
+  // The new-card cap is daily across the whole glossary, so a folder is
+  // measured against what the whole deck has already introduced today.
+  const queueLimits = useMemo(
+    () => ({
+      newCardsPerDay: newCardsCapFor(dailyLimit),
+      introducedToday: countIntroducedToday(allCards, nowTick),
+    }),
+    [allCards, dailyLimit, nowTick]
+  );
+  const summary = useMemo(
+    () => summarizeQueue(cards, nowTick, queueLimits),
+    [cards, nowTick, queueLimits]
+  );
+  const limitReached = dailyLimit !== null && doneToday >= dailyLimit && !pastLimit;
   // Study-ahead keeps dealing cards after the queue is legitimately empty. Say
   // so on screen — otherwise the counters read zero while cards keep arriving,
   // and there is no way back out of the mode.
@@ -141,14 +205,22 @@ export default function FlashcardsScreen() {
     try {
       const words = await getGlossaryWords(user?.id);
       const now = Date.now();
-      const items = await loadDeck(user?.id, words, now);
-      const next = pickNextCard(
-        items.map((item) => item.card),
-        now
-      );
+      const [items, savedFolders, savedLimit, savedDone] = await Promise.all([
+        loadDeck(user?.id, words, now),
+        getFolders(user?.id),
+        getDailyLimit(user?.id),
+        getDoneToday(user?.id, now),
+      ]);
 
       setDeck(items);
-      setCurrentKey(next?.key ?? null);
+      setFolders(savedFolders);
+      setActiveFolderId((id) => (savedFolders.some((f) => f.id === id) ? id : null));
+      setDailyLimitState(savedLimit);
+      setDoneTodayState(savedDone);
+      setPastLimit(false);
+      // The refill effect below deals the first card, once the folder and the
+      // daily limit above have landed.
+      setCurrentKey(null);
       setNowTick(now);
       setStudyAhead(false);
       setReviewedCount(0);
@@ -191,15 +263,67 @@ export default function FlashcardsScreen() {
   // Learning cards come due minutes apart, so a deck that ran dry can refill
   // on its own while the user is still on the screen.
   useEffect(() => {
-    if (loading || currentKey !== null || deck.length === 0) return;
+    if (loading || currentKey !== null || cards.length === 0 || limitReached) return;
 
-    const next = pickNextCard(
-      deck.map((item) => item.card),
-      nowTick,
-      { studyAhead }
-    );
+    const next = pickNextCard(cards, nowTick, { studyAhead, ...queueLimits });
     if (next) setCurrentKey(next.key);
-  }, [currentKey, deck, loading, nowTick, studyAhead]);
+  }, [cards, currentKey, limitReached, loading, nowTick, queueLimits, studyAhead]);
+
+  // A card from another folder must not linger on screen after switching.
+  useEffect(() => {
+    if (currentKey !== null && !current) setCurrentKey(null);
+  }, [current, currentKey]);
+
+  const chooseFolder = useCallback((id: string | null) => {
+    setActiveFolderId(id);
+    setCurrentKey(null);
+    setRevealed(false);
+    setStudyAhead(false);
+  }, []);
+
+  const persistFolders = useCallback(
+    (next: FlashcardFolder[]) => {
+      setFolders(next);
+      saveFolders(next, user?.id).catch((error) =>
+        console.error('Saving flashcard folders failed:', error)
+      );
+    },
+    [user?.id]
+  );
+
+  const handleSaveFolder = useCallback(
+    (folder: FlashcardFolder) => {
+      const exists = folders.some((f) => f.id === folder.id);
+      persistFolders(
+        exists ? folders.map((f) => (f.id === folder.id ? folder : f)) : [...folders, folder]
+      );
+      setEditingFolder(null);
+      chooseFolder(folder.id);
+    },
+    [chooseFolder, folders, persistFolders]
+  );
+
+  const handleDeleteFolder = useCallback(
+    (folderId: string) => {
+      persistFolders(folders.filter((f) => f.id !== folderId));
+      setEditingFolder(null);
+      if (activeFolderId === folderId) chooseFolder(null);
+    },
+    [activeFolderId, chooseFolder, folders, persistFolders]
+  );
+
+  const handleChangeLimit = useCallback(
+    (limit: DailyLimit) => {
+      setDailyLimitState(limit);
+      setPastLimit(false);
+      setLimitSheetOpen(false);
+      // A lower limit can put today over it; the refill effect then holds off.
+      setCurrentKey(null);
+      setRevealed(false);
+      persistDailyLimit(limit, user?.id).catch(() => {});
+    },
+    [user?.id]
+  );
 
   const handlePlayAudio = useCallback(async () => {
     const audioUrl = current?.word.audio_url;
@@ -233,14 +357,26 @@ export default function FlashcardsScreen() {
         wasCorrect: rating !== 'again',
       });
       setReviewedCount((value) => value + 1);
+      const nextDone = doneToday + 1;
+      setDoneTodayState(nextDone);
+      persistDoneToday(nextDone, user?.id, now).catch(() => {});
+      const hitLimit = dailyLimit !== null && nextDone >= dailyLimit && !pastLimit;
 
       const nextDeck = deck.map((item) =>
         item.card.key === graded.key ? { ...item, card: graded } : item
       );
-      const next = pickNextCard(
-        nextDeck.map((item) => item.card),
+      const nextActive = activeFolder
+        ? nextDeck.filter((item) => activeFolder.wordKeys.includes(wordContentKey(item.word)))
+        : nextDeck;
+      const next = hitLimit ? null : pickNextCard(
+        nextActive.map((item) => item.card),
         now,
         {
+          newCardsPerDay: queueLimits.newCardsPerDay,
+          introducedToday: countIntroducedToday(
+            nextDeck.map((item) => item.card),
+            now
+          ),
           // Hold back both the card just answered and the same word the other
           // way round, so "salām -> hello" isn't followed by "hello -> salām".
           excludeKeys: REVIEW_DIRECTIONS.map((direction) =>
@@ -261,7 +397,18 @@ export default function FlashcardsScreen() {
         console.error('Flashcard review sync failed:', error);
       });
     },
-    [current, deck, studyAhead, swipeX, user?.id]
+    [
+      activeFolder,
+      current,
+      dailyLimit,
+      deck,
+      doneToday,
+      pastLimit,
+      queueLimits,
+      studyAhead,
+      swipeX,
+      user?.id,
+    ]
   );
 
   const animateSwipe = useCallback(
@@ -339,48 +486,44 @@ export default function FlashcardsScreen() {
   // Playing the Kashmiri audio before an English->Kashmiri card is revealed
   // would hand over the answer.
   const hasAudio = Boolean(current?.word.audio_url) && (showsKashmiriPrompt || revealed);
-  const promptWordCount = promptText?.trim().split(/\s+/).filter(Boolean).length ?? 0;
-  const answerWordCount = answerText?.trim().split(/\s+/).filter(Boolean).length ?? 0;
-  const promptCharCount = promptText?.length ?? 0;
-  const answerCharCount = answerText?.length ?? 0;
-  const useCondensedPrompt =
-    cardCompact && (promptWordCount >= 4 || promptCharCount >= 26);
-  const useUltraCondensedPrompt =
-    cardShort && (promptWordCount >= 5 || promptCharCount >= 34);
-  const useCondensedAnswer =
-    cardCompact && (answerWordCount >= 4 || answerCharCount >= 26);
-  const useUltraCondensedAnswer =
-    cardShort && (answerWordCount >= 5 || answerCharCount >= 34);
-  // The ladder below steps the type down to fit short screens. Amiri needs a
-  // far taller line box than Rozha One does, so the line height has to follow
-  // both the tier that won and which script is on that side of the card — one
-  // fixed value would slice the vowel marks off the Kashmiri.
-  const promptFontSize = useUltraCondensedPrompt
-    ? 18
-    : useCondensedPrompt
-      ? 24
-      : cardShort
-        ? 22
-        : cardCompact
-          ? 28
-          : FontSize.title;
-  // The answer is what they waited for, so it doesn't shrink as readily as the
-  // rest of the card: a short card drops it a step, not three. The condensed
-  // tiers below are for genuinely long answers, where small is the only way it
-  // fits at all.
-  const answerFontSize = useUltraCondensedAnswer
-    ? FontSize.sm
-    : useCondensedAnswer
-      ? FontSize.md
-      : cardShort
-        ? FontSize.lg
-        : FontSize.xl;
-  const promptLineHeight = showsKashmiriPrompt
-    ? LineHeight.kashmiri(promptFontSize)
-    : LineHeight.heading(promptFontSize);
-  const answerLineHeight = showsKashmiriPrompt
-    ? LineHeight.heading(answerFontSize)
-    : LineHeight.kashmiri(answerFontSize);
+  // Type sizes are worked out from how the words will actually wrap in the
+  // room the card has (see cardTextFit). The prompt gets the larger share and
+  // the bigger type; the answer is what they waited for, so it is never sent
+  // down to caption size the way the old shrink-to-fit ladder sent it.
+  const cardPaddingX = cardCompact ? Spacing.md : Spacing.lg;
+  const textWidth = Math.max(0, cardBox.width - cardPaddingX * 2);
+  // What the card's fixed parts take: padding, the state chip, both side
+  // labels, the audio button and the answer box's own padding.
+  const cardChrome =
+    (cardShort ? Spacing.sm : Spacing.md) * 2 +
+    26 + Spacing.sm + 16 + Spacing.sm +
+    (hasAudio ? (cardCompact ? 44 : 52) : 0) + Spacing.xs * 3 +
+    16 + Spacing.xs + Spacing.sm * 2;
+  const textRoom = Math.max(0, cardHeight - cardChrome);
+  const promptFont = showsKashmiriPrompt ? 'kashmiri' : 'heading';
+  const answerFont = showsKashmiriPrompt ? 'heading' : 'kashmiri';
+  // Average glyph advance per face, measured on the glossary in the browser:
+  // Rozha One is a wide display face; Amiri's Latin is narrower.
+  const CHAR_EM = { heading: 0.56, kashmiri: 0.5 } as const;
+  const LINE_RATIO = { heading: 1.45, kashmiri: 1.85 } as const;
+  const promptFit = fitCardText(promptText ?? '', {
+    width: textWidth,
+    height: textRoom * 0.55,
+    maxSize: cardShort ? 30 : cardCompact ? 34 : FontSize.title,
+    minSize: 20,
+    lineHeightRatio: LINE_RATIO[promptFont],
+    charWidthEm: CHAR_EM[promptFont],
+    maxLines: 3,
+  });
+  const answerFit = fitCardText(answerText ?? '', {
+    width: textWidth - (cardCompact ? Spacing.sm : Spacing.md) * 2,
+    height: textRoom * 0.45,
+    maxSize: cardShort ? 24 : 30,
+    minSize: 18,
+    lineHeightRatio: LINE_RATIO[answerFont],
+    charWidthEm: CHAR_EM[answerFont],
+    maxLines: 3,
+  });
   const topCardRotate = swipeX.interpolate({
     inputRange: [-width / 2, 0, width / 2],
     outputRange: ['-11deg', '0deg', '11deg'],
@@ -419,11 +562,22 @@ export default function FlashcardsScreen() {
       >
         <View style={[styles.header, isCompactHeight && styles.headerCompact]}>
           <Text style={[styles.title, isShortHeight && styles.titleShort]}>Flashcards</Text>
-          <Text style={[styles.subtitle, isShortHeight && styles.subtitleShort]}>
-            {reviewedCount > 0
-              ? `${reviewedCount} reviewed this session`
-              : 'Spaced repetition — a little every day'}
-          </Text>
+          <Pressable
+            onPress={() => setLimitSheetOpen(true)}
+            style={styles.goalRow}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Cards per day: ${dailyLimitLabel(dailyLimit)}. Change`}
+          >
+            <Text style={[styles.subtitle, isShortHeight && styles.subtitleShort]}>
+              {dailyLimit === null
+                ? `${doneToday} reviewed today`
+                : `${Math.min(doneToday, dailyLimit)} of ${dailyLimit} cards today`}
+            </Text>
+            <Text style={[styles.goalChange, isShortHeight && styles.subtitleShort]}>
+              {dailyLimit === null ? 'Set a daily limit' : 'Change'}
+            </Text>
+          </Pressable>
         </View>
 
         {isReviewingAhead ? (
@@ -437,7 +591,74 @@ export default function FlashcardsScreen() {
           </View>
         ) : null}
 
-        {!isShortHeight ? <ScreenHeaderDecoration variant="saffron" /> : null}
+        {/* Folders. "All" is the whole glossary; tapping the folder that is
+            already open edits it, so there's no separate edit button to find. */}
+        {deck.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.folderStrip}
+            contentContainerStyle={styles.folderStripContent}
+          >
+            <Pressable
+              onPress={() => chooseFolder(null)}
+              style={[styles.folderChip, activeFolderId === null && styles.folderChipActive]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeFolderId === null }}
+            >
+              <Text
+                style={[
+                  styles.folderChipText,
+                  activeFolderId === null && styles.folderChipTextActive,
+                ]}
+              >
+                All words
+              </Text>
+            </Pressable>
+            {folders.map((folder) => {
+              const active = folder.id === activeFolderId;
+              return (
+                <Pressable
+                  key={folder.id}
+                  onPress={() => {
+                    if (active) {
+                      setEditingIsNew(false);
+                      setEditingFolder(folder);
+                    } else {
+                      chooseFolder(folder.id);
+                    }
+                  }}
+                  onLongPress={() => {
+                    setEditingIsNew(false);
+                    setEditingFolder(folder);
+                  }}
+                  style={[styles.folderChip, active && styles.folderChipActive]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityHint={active ? 'Edit this folder' : undefined}
+                >
+                  <Text
+                    style={[styles.folderChipText, active && styles.folderChipTextActive]}
+                    numberOfLines={1}
+                  >
+                    {folder.name}
+                    {active ? '  ✎' : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              onPress={() => {
+                setEditingIsNew(true);
+                setEditingFolder({ id: newFolderId(), name: '', wordKeys: [] });
+              }}
+              style={[styles.folderChip, styles.folderChipNew]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.folderChipText, styles.folderChipNewText]}>+ New folder</Text>
+            </Pressable>
+          </ScrollView>
+        ) : null}
 
         {/* The wrapper, not the Card, carries onLayout: Card takes no layout
             callback, and measuring here counts the spacing above it too. */}
@@ -505,6 +726,33 @@ export default function FlashcardsScreen() {
                 vocabulary.
               </Text>
             </View>
+          ) : activeFolder && activeDeck.length === 0 ? (
+            <View style={styles.centeredState}>
+              <Text style={styles.caughtUpTitle}>{activeFolder.name} is empty</Text>
+              <Text style={styles.emptyText}>Pick the words that belong in this folder.</Text>
+              <Button
+                title="Add words"
+                variant="outline"
+                onPress={() => {
+                  setEditingIsNew(false);
+                  setEditingFolder(activeFolder);
+                }}
+                style={styles.reviewAheadButton}
+              />
+            </View>
+          ) : limitReached ? (
+            <View style={styles.centeredState}>
+              <Text style={styles.caughtUpTitle}>Done for today</Text>
+              <Text style={styles.emptyText}>
+                {`That's your ${dailyLimit} cards. Shabash! Come back tomorrow and the rest will be waiting.`}
+              </Text>
+              <Button
+                title="Keep going"
+                variant="outline"
+                onPress={() => setPastLimit(true)}
+                style={styles.reviewAheadButton}
+              />
+            </View>
           ) : !current ? (
             <View style={styles.centeredState}>
               <Text style={styles.caughtUpTitle}>All caught up</Text>
@@ -528,7 +776,10 @@ export default function FlashcardsScreen() {
                   isCompactHeight && styles.deckViewportCompact,
                   { maxHeight: deckHeight },
                 ]}
-                onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)}
+                onLayout={(event) => {
+                  const { width: w, height: h } = event.nativeEvent.layout;
+                  setCardBox((box) => (box.width === w && box.height === h ? box : { width: w, height: h }));
+                }}
               >
                 <Animated.View
                   style={[styles.topCardFrame, topCardStyle]}
@@ -590,11 +841,9 @@ export default function FlashcardsScreen() {
                             // These used to be a ladder and a stack of styles
                             // holding the same numbers, and they drifted: the
                             // ladder was raised and the type stayed put.
-                            { fontSize: promptFontSize, lineHeight: promptLineHeight },
+                            { fontSize: promptFit.fontSize, lineHeight: promptFit.lineHeight },
                           ]}
-                          numberOfLines={cardShort ? 3 : 4}
-                          adjustsFontSizeToFit
-                          minimumFontScale={cardShort ? 0.72 : 0.78}
+                          numberOfLines={4}
                         >
                           {promptText}
                         </Text>
@@ -651,11 +900,9 @@ export default function FlashcardsScreen() {
                             styles.answerText,
                             !revealed && styles.answerHidden,
                             !showsKashmiriPrompt && styles.kashmiriFont,
-                            { fontSize: answerFontSize, lineHeight: answerLineHeight },
+                            { fontSize: answerFit.fontSize, lineHeight: answerFit.lineHeight },
                           ]}
-                          numberOfLines={cardShort ? 3 : 4}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.62}
+                          numberOfLines={4}
                         >
                           {answerText}
                         </Text>
@@ -709,6 +956,21 @@ export default function FlashcardsScreen() {
           )}
         </View>
       </View>
+
+      <FolderSheet
+        folder={editingFolder}
+        isNew={editingIsNew}
+        words={glossaryWords}
+        onSave={handleSaveFolder}
+        onDelete={handleDeleteFolder}
+        onClose={() => setEditingFolder(null)}
+      />
+      <DailyLimitSheet
+        visible={limitSheetOpen}
+        value={dailyLimit}
+        onChange={handleChangeLimit}
+        onClose={() => setLimitSheetOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -743,6 +1005,55 @@ const styles = StyleSheet.create({
   },
   subtitleShort: {
     fontSize: FontSize.xs,
+  },
+  goalRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    alignSelf: 'flex-start',
+    gap: Spacing.sm,
+  },
+  goalChange: {
+    marginTop: 2,
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bodySemi,
+    color: Colors.primary,
+    textDecorationLine: 'underline',
+  },
+  folderStrip: {
+    flexGrow: 0,
+    marginTop: Spacing.sm,
+  },
+  folderStripContent: {
+    paddingHorizontal: Spacing.lg,
+    gap: Spacing.xs,
+  },
+  folderChip: {
+    maxWidth: 180,
+    paddingVertical: 6,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  folderChipActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
+  },
+  folderChipText: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bodySemi,
+    color: Colors.text,
+  },
+  folderChipTextActive: {
+    color: '#fff',
+  },
+  folderChipNew: {
+    borderStyle: 'dashed',
+    backgroundColor: 'transparent',
+  },
+  folderChipNewText: {
+    color: Colors.primary,
   },
   aheadBanner: {
     flexDirection: 'row',

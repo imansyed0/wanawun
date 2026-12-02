@@ -52,16 +52,11 @@ export function LeaveLessonModal({
             </View>
 
             <Text style={styles.title}>Wait, jaanu. Not one word?</Text>
+            {/* One line. Testers found the old three paragraphs too much to
+                read on the way out; the lesson-is-done rule lives elsewhere. */}
             <Text style={styles.body}>
-              A lesson counts as done once you&rsquo;ve listened and added at
-              least one word to your glossary. You haven&rsquo;t added one from
-              this lesson yet.
+              Add one word to your glossary to finish this lesson.
             </Text>
-            <Text style={styles.body}>
-              Adding words to your glossary, going back over them, and recording
-              yourself saying them is how you really learn.
-            </Text>
-            <Text style={styles.nudgeText}>Even one word counts.</Text>
 
             <Button title="Go back to lesson" onPress={onAddWord} />
             <Button title="Leave anyway" variant="ghost" size="sm" onPress={onLeave} />
@@ -104,16 +99,6 @@ const styles = StyleSheet.create({
     lineHeight: LineHeight.body(FontSize.md),
     color: Colors.textSecondary,
     textAlign: 'center',
-  },
-  // Plain emphasised line, no box: boxed copy above the buttons read as a
-  // third button people were tapping.
-  nudgeText: {
-    fontSize: FontSize.md,
-    lineHeight: LineHeight.body(FontSize.md),
-    fontFamily: FontFamily.bodyBold,
-    color: Colors.walnut,
-    textAlign: 'center',
-    marginTop: Spacing.xs,
     marginBottom: Spacing.sm,
   },
 });

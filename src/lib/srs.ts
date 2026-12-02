@@ -304,8 +304,29 @@ export function countIntroducedToday(cards: SrsCard[], now: number = Date.now())
     .length;
 }
 
-export function remainingNewToday(cards: SrsCard[], now: number = Date.now()): number {
-  return Math.max(0, SRS_CONFIG.newCardsPerDay - countIntroducedToday(cards, now));
+/**
+ * Per-learner overrides for the daily caps. Both are optional so callers that
+ * don't care keep Anki's defaults.
+ */
+export interface QueueLimits {
+  /** Brand-new cards allowed per day. Defaults to SRS_CONFIG.newCardsPerDay. */
+  newCardsPerDay?: number;
+  /**
+   * New cards already introduced today, when `cards` is only part of the deck
+   * (a folder). The cap is a daily one across everything, so a folder must not
+   * get a fresh allowance of its own.
+   */
+  introducedToday?: number;
+}
+
+export function remainingNewToday(
+  cards: SrsCard[],
+  now: number = Date.now(),
+  limits: QueueLimits = {}
+): number {
+  const cap = limits.newCardsPerDay ?? SRS_CONFIG.newCardsPerDay;
+  const introduced = limits.introducedToday ?? countIntroducedToday(cards, now);
+  return Math.max(0, cap - introduced);
 }
 
 export interface QueueSummary {
@@ -320,12 +341,16 @@ export interface QueueSummary {
   nextDueAt: number | null;
 }
 
-export function summarizeQueue(cards: SrsCard[], now: number = Date.now()): QueueSummary {
+export function summarizeQueue(
+  cards: SrsCard[],
+  now: number = Date.now(),
+  limits: QueueLimits = {}
+): QueueSummary {
   const learnAheadCutoff = now + SRS_CONFIG.learnAheadMinutes * MINUTE_MS;
 
   const newCount = Math.min(
     cards.filter((card) => card.state === 'new').length,
-    remainingNewToday(cards, now)
+    remainingNewToday(cards, now, limits)
   );
   // Counted from the moment the queue is willing to serve them, which includes
   // the learn-ahead window. Counting only what is due this instant would leave
@@ -355,7 +380,7 @@ function isLearning(card: SrsCard): boolean {
   return card.state === 'learning' || card.state === 'relearning';
 }
 
-export interface PickOptions {
+export interface PickOptions extends QueueLimits {
   /**
    * Cards to hold back unless there is nothing else to show: the card just
    * answered, and its other direction, so the same word isn't asked twice in
@@ -378,7 +403,7 @@ export function pickNextCard(
 ): SrsCard | null {
   // The daily new-card budget is always measured against the whole deck, even
   // when the pool has been narrowed to avoid a repeat.
-  const newBudget = remainingNewToday(cards, now);
+  const newBudget = remainingNewToday(cards, now, options);
   const pick = (pool: SrsCard[]) =>
     selectFrom(pool, now, options.studyAhead ?? false, newBudget);
 
