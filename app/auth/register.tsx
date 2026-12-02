@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { Button } from '@/src/components/ui/Button';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
+import { AppleSignInButton } from '@/src/components/auth/AppleSignInButton';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -228,6 +229,12 @@ export default function RegisterScreen() {
                   <Text style={styles.dividerText}>or</Text>
                   <View style={styles.dividerLine} />
                 </View>
+
+                <AppleSignInButton
+                  mode="signUp"
+                  onSignedIn={() => router.replace('/')}
+                  onError={setError}
+                />
 
                 <Pressable
                   onPress={handleGoogleSignIn}

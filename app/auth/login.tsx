@@ -13,6 +13,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Button } from '@/src/components/ui/Button';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
+import { AppleSignInButton } from '@/src/components/auth/AppleSignInButton';
 import { supabase } from '@/src/lib/supabase';
 import { authCallbackUrl } from '@/src/lib/authRedirect';
 
@@ -204,6 +205,12 @@ export default function LoginScreen() {
                   <Text style={styles.dividerText}>or</Text>
                   <View style={styles.dividerLine} />
                 </View>
+
+                <AppleSignInButton
+                  mode="signIn"
+                  onSignedIn={() => router.replace('/')}
+                  onError={setError}
+                />
 
                 <Pressable
                   onPress={handleGoogleSignIn}
