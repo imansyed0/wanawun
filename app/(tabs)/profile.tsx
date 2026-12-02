@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, Modal, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Modal, ActivityIndicator, ScrollView, Switch, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -13,6 +13,15 @@ import { useTutorialStore } from '@/src/stores/tutorialStore';
 import { supabase } from '@/src/lib/supabase';
 import { getGlossaryWords } from '@/src/services/wordService';
 import { deleteAccount } from '@/src/services/accountService';
+import {
+  REMINDER_TIMES,
+  disableReminder,
+  enableReminder,
+  formatReminderTime,
+  getReminderSettings,
+  remindersSupported,
+  type ReminderSettings,
+} from '@/src/services/reminderService';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -23,6 +32,19 @@ export default function ProfileScreen() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [reminder, setReminder] = useState<ReminderSettings | null>(null);
+  const [reminderNote, setReminderNote] = useState<string | null>(null);
+
+  async function updateReminder(enabled: boolean, hour: number, minute: number) {
+    setReminderNote(null);
+    // Show the change straight away; the permission prompt can take a moment.
+    setReminder({ enabled, hour, minute });
+    const result = enabled ? await enableReminder(hour, minute) : await disableReminder();
+    if (result === 'denied') {
+      setReminderNote('Notifications are off for Wanwun. Turn them on in your phone\u2019s Settings, then try again.');
+    }
+    setReminder(await getReminderSettings());
+  }
 
   async function handleDeleteAccount() {
     setDeleting(true);
@@ -94,6 +116,9 @@ export default function ProfileScreen() {
       }
 
       loadProgressCounts();
+      getReminderSettings().then((settings) => {
+        if (active) setReminder(settings);
+      });
 
       return () => {
         active = false;
@@ -173,6 +198,54 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Words Learned</Text>
           </Card>
         </View>
+
+        <Card style={styles.reminderCard}>
+          <View style={styles.reminderRow}>
+            <View style={styles.reminderText}>
+              <Text style={styles.reminderTitle}>Daily reminder</Text>
+              <Text style={styles.reminderSubtitle}>
+                {remindersSupported
+                  ? reminder?.enabled
+                    ? `Naani will nudge you at ${formatReminderTime(reminder.hour, reminder.minute)}.`
+                    : 'A gentle nudge from Naani to go over your words.'
+                  : 'Reminders work in the Wanwun app on your phone.'}
+              </Text>
+            </View>
+            {remindersSupported ? (
+              <Switch
+                value={reminder?.enabled ?? false}
+                onValueChange={(on) =>
+                  updateReminder(on, reminder?.hour ?? 19, reminder?.minute ?? 0)
+                }
+                trackColor={{ true: Colors.primary, false: Colors.border }}
+                accessibilityLabel="Daily reminder"
+              />
+            ) : null}
+          </View>
+
+          {remindersSupported && reminder?.enabled ? (
+            <View style={styles.timeRow}>
+              {REMINDER_TIMES.map(({ hour, minute }) => {
+                const selected = reminder.hour === hour && reminder.minute === minute;
+                return (
+                  <Pressable
+                    key={`${hour}:${minute}`}
+                    onPress={() => updateReminder(true, hour, minute)}
+                    style={[styles.timePill, selected && styles.timePillSelected]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[styles.timePillText, selected && styles.timePillTextSelected]}>
+                      {formatReminderTime(hour, minute)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {reminderNote ? <Text style={styles.reminderNote}>{reminderNote}</Text> : null}
+        </Card>
 
         <Button
           title="Replay Naani's tour"
@@ -324,6 +397,57 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     color: Colors.textSecondary,
     marginTop: Spacing.xs,
+  },
+  reminderCard: {
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  reminderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  reminderText: {
+    flex: 1,
+  },
+  reminderTitle: {
+    fontSize: FontSize.md,
+    fontFamily: FontFamily.bodyBold,
+    color: Colors.text,
+  },
+  reminderSubtitle: {
+    fontSize: FontSize.sm,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+  },
+  timePill: {
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  timePillSelected: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  timePillText: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bodyBold,
+    color: Colors.text,
+  },
+  timePillTextSelected: {
+    color: '#fff',
+  },
+  reminderNote: {
+    fontSize: FontSize.sm,
+    color: Colors.wrong,
   },
   modalBackdrop: {
     flex: 1,

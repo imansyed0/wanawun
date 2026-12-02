@@ -8,7 +8,7 @@ import {
 import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import { RozhaOne_400Regular } from '@expo-google-fonts/rozha-one';
 import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
@@ -19,6 +19,7 @@ import { BetaFeedbackButton } from '@/src/components/feedback/BetaFeedbackButton
 import { QuickAddFab } from '@/src/components/glossary/QuickAddFab';
 import { TutorialOverlay } from '@/src/components/tutorial/TutorialOverlay';
 import { QuickAddGlossarySheet } from '@/src/components/glossary/QuickAddGlossarySheet';
+import { listenForReminderTaps, refreshReminder } from '@/src/services/reminderService';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -83,6 +84,13 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+
+  // Naani's daily reminder: re-schedule it on launch (rotates the message,
+  // drops it if permission was revoked) and open Flashcards when tapped.
+  useEffect(() => {
+    refreshReminder();
+    return listenForReminderTaps((url) => router.push(url as never));
+  }, []);
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
