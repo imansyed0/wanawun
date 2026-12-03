@@ -64,9 +64,9 @@ function titleLineOffset(tab: string | undefined, windowHeight: number): number 
 
 /**
  * Temporary beta-test button, sitting on each screen's title line at the right
- * and mounted once in the root layout so it follows people across tabs. iOS
- * testers get told about TestFlight's screenshot feedback; everyone else gets a
- * box to type in.
+ * and mounted once in the root layout so it follows people across tabs. It
+ * opens a box to type in; iOS testers also get a tip about TestFlight's
+ * screenshot feedback.
  *
  * TEMPORARY (beta only): see BETA_FEEDBACK_ENABLED above.
  */

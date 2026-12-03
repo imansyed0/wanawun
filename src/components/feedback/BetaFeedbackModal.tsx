@@ -28,62 +28,20 @@ interface BetaFeedbackModalProps {
 }
 
 /**
- * Beta feedback popout. Two shapes, because the two betas have different
- * channels: iOS testers are on TestFlight, which turns any screenshot into a
- * message to us, so this only explains that. Play internal testing has no
- * equivalent, so Android (and web) type into a box we write to Supabase
- * ourselves — and are never told to screenshot, because nothing would catch it.
+ * Beta feedback popout: a text box everyone can type into, which we write to
+ * Supabase. iOS testers are on TestFlight, which also turns any screenshot
+ * into a message to us, so they get a one-line tip about that as well. It's
+ * an extra, not the only way: some things are easier to type than to show.
+ * Android and web are never told to screenshot, because nothing would catch it.
  *
  * TEMPORARY (beta only): delete this file when the beta ends.
  */
 export function BetaFeedbackModal({ visible, onClose }: BetaFeedbackModalProps) {
-  return Platform.OS === 'ios' ? (
-    <TestFlightExplainer visible={visible} onClose={onClose} />
-  ) : (
-    <FeedbackForm visible={visible} onClose={onClose} />
-  );
+  return <FeedbackForm visible={visible} onClose={onClose} />;
 }
 
-function TestFlightExplainer({ visible, onClose }: BetaFeedbackModalProps) {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Inside the scroll content: a ScrollView swallows touches, so a
-            backdrop behind it would stop closing the modal. */}
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-        <View style={styles.wrap}>
-          <Card style={styles.card}>
-            <View style={styles.header}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>BETA</Text>
-              </View>
-              <CloseButton onPress={onClose} />
-            </View>
-
-            <Text style={styles.title}>Screenshot to tell us anything</Text>
-            <Text style={styles.body}>
-              While you&rsquo;re on the TestFlight beta, take a screenshot
-              anywhere in the app. TestFlight will ask if you want to send it to
-              us. Add a note and send it.
-            </Text>
-            <Text style={styles.body}>
-              Tell us what you liked, what confused you, something you wish the
-              app did, or a question. All of it is welcome. The picture goes
-              with it, so it is the easiest way to show us something instead of
-              describing it.
-            </Text>
-
-            <Button title="Got it" onPress={onClose} />
-          </Card>
-        </View>
-      </ScrollView>
-    </Modal>
-  );
-}
+// TestFlight's screenshot feedback only exists in the iOS beta build.
+const SHOW_SCREENSHOT_TIP = Platform.OS === 'ios';
 
 function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
   const [feedback, setFeedback] = useState('');
@@ -160,6 +118,12 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
                     app did, or a question. Anything at all. A line or two is
                     plenty.
                   </Text>
+                  {SHOW_SCREENSHOT_TIP ? (
+                    <Text style={styles.tip}>
+                      Easier to show us? Take a screenshot anywhere in the app
+                      and TestFlight will offer to send it to us with a note.
+                    </Text>
+                  ) : null}
                   <TextInput
                     style={styles.input}
                     placeholder="What’s on your mind?"
@@ -275,6 +239,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     fontSize: FontSize.md,
     color: Colors.text,
+  },
+  tip: {
+    fontSize: FontSize.sm,
+    lineHeight: LineHeight.body(FontSize.sm),
+    color: Colors.textSecondary,
+    backgroundColor: Colors.surfaceLight,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
   },
   error: {
     fontSize: FontSize.sm,
