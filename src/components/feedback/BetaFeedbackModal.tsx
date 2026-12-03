@@ -104,7 +104,7 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
                 <CloseButton onPress={handleClose} disabled={sending} />
               </View>
 
-              <Text style={styles.title}>Tell us anything</Text>
+              <Text style={styles.title}>Tell us your feedback</Text>
 
               {sent ? (
                 <>
@@ -113,11 +113,6 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
                 </>
               ) : (
                 <>
-                  <Text style={styles.body}>
-                    What you liked, what confused you, something you wish the
-                    app did, or a question. Anything at all. A line or two is
-                    plenty.
-                  </Text>
                   {SHOW_SCREENSHOT_TIP ? (
                     <Text style={styles.tip}>
                       Easier to show us? Take a screenshot anywhere in the app
@@ -222,11 +217,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.heading,
     color: Colors.primaryDark,
     marginTop: Spacing.xs,
-  },
-  body: {
-    fontSize: FontSize.md,
-    lineHeight: LineHeight.body(FontSize.md),
-    color: Colors.textSecondary,
   },
   input: {
     minHeight: 110,
