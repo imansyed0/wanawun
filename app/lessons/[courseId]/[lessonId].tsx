@@ -46,6 +46,7 @@ import { TappableKashmiriText } from '@/src/components/ui/TappableKashmiriText';
 import { TappableEnglishText } from '@/src/components/ui/TappableEnglishText';
 import { useQuickAddStore } from '@/src/stores/quickAddStore';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 import { useAuth } from '@/src/hooks/useAuth';
 import {
   getLessonVocab,
@@ -1139,6 +1140,8 @@ export default function LessonPlayerScreen() {
               accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
             >
               {renderPlayPauseIcon()}
+              {/* Naani's "play a clip": point here until something plays. */}
+              <TourGlow step="lessons" when={!isPlaying} radius={24} inset={4} />
             </Pressable>
 
             {/* Seek bar: tap or drag anywhere on the 44pt-tall track to scrub */}

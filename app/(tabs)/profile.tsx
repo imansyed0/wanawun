@@ -10,6 +10,7 @@ import { ScreenHeaderDecoration } from '@/src/components/ui/KashmiriPattern';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 import { supabase } from '@/src/lib/supabase';
 import { getGlossaryWords } from '@/src/services/wordService';
 import { deleteAccount } from '@/src/services/accountService';
@@ -143,11 +144,14 @@ export default function ProfileScreen() {
             Sign in to track your progress and play with friends
           </Text>
           <View style={styles.authButtons}>
-            <Button
-              title="Sign In"
-              onPress={() => router.push('/auth/login')}
-              size="lg"
-            />
+            <View>
+              <Button
+                title="Sign In"
+                onPress={() => router.push('/auth/login')}
+                size="lg"
+              />
+              <TourGlow step="profile" radius={BorderRadius.md} />
+            </View>
             <Button
               title="Create Account"
               onPress={() => router.push('/auth/register')}
@@ -247,14 +251,17 @@ export default function ProfileScreen() {
           {reminderNote ? <Text style={styles.reminderNote}>{reminderNote}</Text> : null}
         </Card>
 
-        <Button
-          title="Replay Naani's tour"
-          onPress={() => {
-            useTutorialStore.getState().start();
-            router.push('/learn');
-          }}
-          variant="outline"
-        />
+        <View>
+          <Button
+            title="Replay Naani's tour"
+            onPress={() => {
+              useTutorialStore.getState().start();
+              router.push('/learn');
+            }}
+            variant="outline"
+          />
+          <TourGlow step="profile" radius={BorderRadius.md} />
+        </View>
         <Button
           title="Sign Out"
           onPress={signOut}

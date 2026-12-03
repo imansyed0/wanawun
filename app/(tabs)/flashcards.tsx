@@ -57,6 +57,7 @@ import {
 } from '@/src/lib/srs';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 
 /** How often the due counters and queue re-evaluate against the clock. */
 const CLOCK_TICK_MS = 20 * 1000;
@@ -579,6 +580,7 @@ export default function FlashcardsScreen() {
                 {`Daily limit: ${dailyLimit === null ? 'none' : dailyLimit}`}
               </Text>
               <Text style={styles.limitPillIcon}>✎</Text>
+              <TourGlow step="flashcards" radius={BorderRadius.full} />
             </View>
           </Pressable>
         </View>
@@ -924,6 +926,8 @@ export default function FlashcardsScreen() {
                   accessibilityElementsHidden={!revealed}
                   importantForAccessibility={revealed ? 'auto' : 'no-hide-descendants'}
                 >
+                  {/* Once the answer shows, Naani wants one of these tapped. */}
+                  <TourGlow step="flashcards" when={revealed} radius={BorderRadius.lg} />
                   {REVIEW_RATINGS.map((rating) => (
                     <Pressable
                       key={rating}
@@ -944,12 +948,15 @@ export default function FlashcardsScreen() {
 
                 {revealed ? null : (
                   <View style={styles.actionFooter} pointerEvents="box-none">
-                    <Button
-                      title="Reveal answer"
-                      onPress={() => setRevealed(true)}
-                      size={isCompactHeight ? 'sm' : 'lg'}
-                      style={styles.revealFooterButton}
-                    />
+                    <View>
+                      <Button
+                        title="Reveal answer"
+                        onPress={() => setRevealed(true)}
+                        size={isCompactHeight ? 'sm' : 'lg'}
+                        style={styles.revealFooterButton}
+                      />
+                      <TourGlow step="flashcards" radius={BorderRadius.md} />
+                    </View>
                   </View>
                 )}
               </View>
@@ -1410,10 +1417,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
   },
+  // Margin, not padding, so the tour glow hugs the pills and not the gutter.
   ratingRow: {
     flexDirection: 'row',
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.md,
+    marginHorizontal: Spacing.md,
   },
   ratingPill: {
     flex: 1,

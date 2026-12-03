@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -135,7 +136,7 @@ export default function LessonsScreen() {
           data={ordered}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const badgeColor = badgeColors[item.id] ?? Colors.primary;
             const icon = icons[item.id] ?? '\u{1F3B5}';
             const courseDone = courseState?.progress[item.id];
@@ -183,6 +184,9 @@ export default function LessonsScreen() {
                     </View>
                   </View>
                   <Text style={styles.description}>{item.description}</Text>
+                  {/* Naani asks them to open a course: point at the top one,
+                      which is the course she'd start them with. */}
+                  <TourGlow step="lessons" when={index === 0} radius={BorderRadius.lg} />
                   {courseDone?.done && courseDone.upNext ? (
                     <Text style={styles.upNext} numberOfLines={1}>
                       Up next: {courseDone.upNext}

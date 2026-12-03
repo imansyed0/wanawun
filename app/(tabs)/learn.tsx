@@ -53,7 +53,7 @@ function RowHighlight() {
   }, [pulse]);
 
   const ring = useAnimatedStyle(() => ({
-    opacity: interpolate(pulse.value, [0, 1], [0.55, 1]),
+    opacity: interpolate(pulse.value, [0, 1], [0.35, 0.9]),
   }));
 
   return <Animated.View pointerEvents="none" style={[styles.rowHighlight, ring]} />;
@@ -527,8 +527,10 @@ const styles = StyleSheet.create({
   rowHighlight: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: BorderRadius.lg,
-    borderWidth: 3,
-    borderColor: Colors.secondary,
+    // Light, to match the tour's TourGlow elsewhere.
+    borderWidth: 1.5,
+    borderColor: 'rgba(200, 155, 106, 0.6)',
+    backgroundColor: 'rgba(200, 155, 106, 0.08)',
   },
   // Kashmiri and English read across one line, Kashmiri leading.
   wordMain: {
