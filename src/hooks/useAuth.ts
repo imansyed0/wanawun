@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/src/lib/supabase';
 import { nativeGoogleSignIn, nativeGoogleSignOut } from '@/src/lib/googleSignIn';
+import { nativeAppleSignIn } from '@/src/lib/appleSignIn';
 import { emailConfirmationUrl } from '@/src/lib/authRedirect';
 import { clearClipProgressCache } from '@/src/services/clipProgressService';
 import { clearSrsCache } from '@/src/services/srsService';
@@ -161,6 +162,45 @@ export function useAuth() {
     return data;
   }
 
+  async function signInWithApple() {
+    const { idToken, nonce, fullName } = await nativeAppleSignIn();
+    const { data, error } = await supabase.auth.signInWithIdToken({
+      provider: 'apple',
+      token: idToken,
+      nonce,
+    });
+    if (error) {
+      // Typical cause: the Apple provider isn't enabled in Supabase, or the
+      // bundle ID (org.koshur.wanawun) isn't in its Client IDs list.
+      console.error('[AppleSignIn] Supabase signInWithIdToken failed', {
+        status: error.status,
+        code: error.code,
+        message: error.message,
+      });
+      throw new Error(`Apple sign-in was rejected by the server: ${error.message}`);
+    }
+
+    // Apple shares the name only the first time, and not in the token, so
+    // save it now. Only replace the placeholder; never a name they chose.
+    const userId = data.user?.id;
+    if (fullName && userId) {
+      try {
+        await supabase.auth.updateUser({ data: { display_name: fullName } });
+        const { data: updated } = await supabase
+          .from('profiles')
+          .update({ display_name: fullName })
+          .eq('id', userId)
+          .eq('display_name', 'Player')
+          .select('*')
+          .maybeSingle();
+        if (updated) setProfile(updated);
+      } catch {
+        // The account works without a name; they'll show as "Player".
+      }
+    }
+    return data;
+  }
+
   async function signOut() {
     await clearClipProgressCache();
     await clearSrsCache();
@@ -178,6 +218,7 @@ export function useAuth() {
     resendSignUpEmail,
     signIn,
     signInWithGoogle,
+    signInWithApple,
     signOut,
   };
 }
