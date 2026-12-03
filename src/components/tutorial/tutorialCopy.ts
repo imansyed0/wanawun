@@ -144,7 +144,7 @@ export function getBubble(
       };
     case 'flashcards':
       return {
-        text: 'Flashcards quiz you on your own words. Try this one — reveal it, then tell me honestly if you knew it.',
+        text: 'Flashcards quiz you on your own words. Daily limit up top sets how many a day. Try one: reveal it, then tell me if you knew it.',
         pose: 'kangri',
       };
     case 'lessons':
