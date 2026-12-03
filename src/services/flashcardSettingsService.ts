@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SRS_CONFIG } from '@/src/lib/srs';
+import { getDailyGoal } from '@/src/services/dailyGoalService';
 
 /**
  * How many flashcards a learner wants to get through a day, and how many they
@@ -41,7 +42,8 @@ export function newCardsCapFor(limit: DailyLimit): number {
 export async function getDailyLimit(userId?: string | null): Promise<DailyLimit> {
   try {
     const raw = await AsyncStorage.getItem(scoped(LIMIT_KEY, userId));
-    if (raw === null) return null;
+    // Never set by hand: start from the daily goal they gave Naani, if any.
+    if (raw === null) return (await getDailyGoal())?.cards ?? null;
     if (raw === 'none') return null;
     const value = Number(raw);
     return Number.isFinite(value) && value > 0 ? value : null;

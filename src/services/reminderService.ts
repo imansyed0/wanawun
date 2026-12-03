@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getDailyGoal } from '@/src/services/dailyGoalService';
 
 /**
  * A once-a-day local notification from Naani to bring people back to their
@@ -90,7 +91,19 @@ async function scheduleDaily(hour: number, minute: number): Promise<void> {
     });
   }
 
-  const message = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+  // With a daily goal from the welcome questions, Naani holds them to it.
+  const goal = await getDailyGoal();
+  const pool = goal
+    ? [
+        ...MESSAGES,
+        { title: `Your ${goal.minutes} minutes with Naani?`, body: 'Your words are waiting, jaanu.' },
+        {
+          title: `${goal.minutes} minutes, jaanu`,
+          body: `That’s all I ask. ${goal.cards} cards and you’re done for today.`,
+        },
+      ]
+    : MESSAGES;
+  const message = pool[Math.floor(Math.random() * pool.length)];
   await Notifications.scheduleNotificationAsync({
     content: { title: message.title, body: message.body, data: { url: '/flashcards' } },
     trigger: {

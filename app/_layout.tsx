@@ -98,10 +98,13 @@ function RootLayoutNav() {
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* First launch: Naani's welcome, then her level question, then an account
+        {/* First launch: Naani's welcome, then her level, daily-minutes and (phones
+            only) reminder questions, then an account
             (required). The welcome screen is the front door, so it can't be swiped away. */}
         <Stack.Screen name="welcome/index" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="welcome/level" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome/goal" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome/reminder" options={{ headerShown: false }} />
         <Stack.Screen name="auth/login" options={{ title: 'Sign In' }} />
         <Stack.Screen name="auth/register" options={{ title: 'Create Account' }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />

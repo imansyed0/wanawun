@@ -6,11 +6,14 @@ import { Celebration } from '@/src/components/ui/Celebration';
 import { Colors, FontFamily, LineHeight, Spacing, TabBarContentHeight } from '@/src/constants/theme';
 import { useQuickAddStore } from '@/src/stores/quickAddStore';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 
 // Route groups where a floating button would get in the way: the launch
 // redirect, sign-in/up modals, and the game screens (full-screen live
 // matches, the lobby and the messenger's bottom composer).
-const HIDDEN_SEGMENTS = new Set(['auth', 'game', '+not-found']);
+// Welcome: nothing to add to before the questions are answered, and it
+// sat on top of their Continue button.
+const HIDDEN_SEGMENTS = new Set(['auth', 'welcome', 'game', '+not-found']);
 
 // The one game screen that isn't a match or the lobby, so the button stays.
 function isGameList(segments: string[]) {
@@ -32,6 +35,8 @@ export function QuickAddFab() {
   const playNudge = useQuickAddStore((s) => s.playNudge);
   const celebration = useQuickAddStore((s) => s.celebration);
   const tutorialIntro = useTutorialStore((s) => s.active && s.step === 'intro');
+  // Inside a lesson Naani asks for one word to be added, which is this button.
+  const insideLesson = useTutorialStore((s) => s.insideLesson);
 
   // The resting glow, looping for as long as the button is on screen. Only the
   // ring breathes: scaling the button itself without end would be exhausting to
@@ -168,6 +173,7 @@ export function QuickAddFab() {
         >
           <Text style={styles.fabText}>+</Text>
         </Pressable>
+        <TourGlow step="lessons" when={insideLesson} radius={28} inset={6} />
       </Animated.View>
     </>
   );
