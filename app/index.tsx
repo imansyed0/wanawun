@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Redirect, type Href } from 'expo-router';
 import { Colors } from '@/src/constants/theme';
-import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
+import { Loader } from '@/src/components/ui/Loader';
 import { useAuth } from '@/src/hooks/useAuth';
 import { hasSeenOnboarding } from '@/src/services/onboardingService';
 import { getLearnerLevel } from '@/src/services/starterGlossaryService';
@@ -48,7 +48,7 @@ export default function AppIndexRedirect() {
   if (!next) {
     return (
       <View style={styles.container}>
-        <KashmirFactLoader size="small" />
+        <Loader size="small" />
       </View>
     );
   }

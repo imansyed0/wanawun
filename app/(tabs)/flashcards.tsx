@@ -14,7 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Card } from '@/src/components/ui/Card';
-import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
+import { Loader } from '@/src/components/ui/Loader';
 import { Button } from '@/src/components/ui/Button';
 import { DailyLimitSheet } from '@/src/components/flashcards/DailyLimitSheet';
 import { FolderSheet } from '@/src/components/flashcards/FolderSheet';
@@ -721,7 +721,7 @@ export default function FlashcardsScreen() {
 
         <View style={styles.deckArea}>
           {loading ? (
-            <KashmirFactLoader />
+            <Loader />
           ) : deck.length === 0 ? (
             <View style={styles.centeredState}>
               <Text style={styles.emptyText}>

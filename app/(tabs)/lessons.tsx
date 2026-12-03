@@ -11,7 +11,7 @@ import { allCourses, recommendedCourseId, type Course } from '@/src/data/courses
 import { getStartedLessonIds } from '@/src/services/clipProgressService';
 import { getLearnerLevel, LEVEL_LABELS } from '@/src/services/starterGlossaryService';
 import { useAuth } from '@/src/hooks/useAuth';
-import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
+import { Loader } from '@/src/components/ui/Loader';
 
 // Colour only. The count is read off the course itself so it can't drift out of
 // step with the lessons actually in it, and every course counts in "lessons".
@@ -130,7 +130,7 @@ export default function LessonsScreen() {
       {/* Cards wait for the counts: a tick that lands late reads as a card that
           forgot what the learner has done. The header stays put meanwhile. */}
       {!courseState ? (
-        <KashmirFactLoader />
+        <Loader />
       ) : (
         <FlatList
           data={ordered}

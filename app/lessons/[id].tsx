@@ -9,7 +9,7 @@ import { allCourses } from '@/src/data/courses';
 import { getStartedLessonIds } from '@/src/services/clipProgressService';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useLessonCompletionStore } from '@/src/stores/lessonCompletionStore';
-import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
+import { Loader } from '@/src/components/ui/Loader';
 import { TourGlow } from '@/src/components/tutorial/TourGlow';
 
 export default function CourseDetailScreen() {
@@ -88,7 +88,7 @@ export default function CourseDetailScreen() {
       </View>
 
       {loadingTicks ? (
-        <KashmirFactLoader />
+        <Loader />
       ) : (
         <FlatList
           data={course.lessons}
