@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,6 +9,7 @@ import { allCourses } from '@/src/data/courses';
 import { getStartedLessonIds } from '@/src/services/clipProgressService';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useLessonCompletionStore } from '@/src/stores/lessonCompletionStore';
+import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
 
 export default function CourseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -86,9 +87,7 @@ export default function CourseDetailScreen() {
       </View>
 
       {loadingTicks ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
+        <KashmirFactLoader />
       ) : (
         <FlatList
           data={course.lessons}
@@ -158,7 +157,6 @@ const styles = StyleSheet.create({
     lineHeight: LineHeight.heading(FontSize.xl),
   },
   author: { fontSize: FontSize.sm, color: Colors.textSecondary, fontStyle: 'italic' },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
   lessonCard: {
     flexDirection: 'row',

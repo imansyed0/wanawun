@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator,
   Animated,
   PanResponder,
   Pressable,
@@ -15,6 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Card } from '@/src/components/ui/Card';
+import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
 import { Button } from '@/src/components/ui/Button';
 import { DailyLimitSheet } from '@/src/components/flashcards/DailyLimitSheet';
 import { FolderSheet } from '@/src/components/flashcards/FolderSheet';
@@ -716,9 +716,7 @@ export default function FlashcardsScreen() {
 
         <View style={styles.deckArea}>
           {loading ? (
-            <View style={styles.centeredState}>
-              <ActivityIndicator size="large" color={Colors.primary} />
-            </View>
+            <KashmirFactLoader />
           ) : deck.length === 0 ? (
             <View style={styles.centeredState}>
               <Text style={styles.emptyText}>

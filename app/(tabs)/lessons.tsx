@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { allCourses, recommendedCourseId, type Course } from '@/src/data/courses
 import { getStartedLessonIds } from '@/src/services/clipProgressService';
 import { getLearnerLevel, LEVEL_LABELS } from '@/src/services/starterGlossaryService';
 import { useAuth } from '@/src/hooks/useAuth';
+import { KashmirFactLoader } from '@/src/components/ui/KashmirFactLoader';
 
 // Colour only. The count is read off the course itself so it can't drift out of
 // step with the lessons actually in it, and every course counts in "lessons".
@@ -128,9 +129,7 @@ export default function LessonsScreen() {
       {/* Cards wait for the counts: a tick that lands late reads as a card that
           forgot what the learner has done. The header stays put meanwhile. */}
       {!courseState ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
+        <KashmirFactLoader />
       ) : (
         <FlatList
           data={ordered}
@@ -209,7 +208,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: FontSize.xxl, fontFamily: FontFamily.headingBold, color: Colors.primaryDark },
   subtitle: { fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: Spacing.xs },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.xxl },
   card: { gap: Spacing.sm },
   cardStartHere: {
