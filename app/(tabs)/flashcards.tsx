@@ -567,16 +567,19 @@ export default function FlashcardsScreen() {
             style={styles.goalRow}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Cards per day: ${dailyLimitLabel(dailyLimit)}. Change`}
+            accessibilityLabel={`${doneToday} reviewed today. Daily limit: ${dailyLimitLabel(dailyLimit)}. Edit`}
           >
             <Text style={[styles.subtitle, isShortHeight && styles.subtitleShort]}>
-              {dailyLimit === null
-                ? `${doneToday} reviewed today`
-                : `${Math.min(doneToday, dailyLimit)} of ${dailyLimit} cards today`}
+              {`${doneToday} reviewed today`}
             </Text>
-            <Text style={[styles.goalChange, isShortHeight && styles.subtitleShort]}>
-              {dailyLimit === null ? 'Set a daily limit' : 'Change'}
-            </Text>
+            {/* Shows the current limit and is the way to change it, so it
+                looks like the folder chips' edit state: a pill with a pencil. */}
+            <View style={styles.limitPill}>
+              <Text style={styles.limitPillText}>
+                {`Daily limit: ${dailyLimit === null ? 'none' : dailyLimit}`}
+              </Text>
+              <Text style={styles.limitPillIcon}>✎</Text>
+            </View>
           </Pressable>
         </View>
 
@@ -1006,16 +1009,29 @@ const styles = StyleSheet.create({
   },
   goalRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     alignSelf: 'flex-start',
     gap: Spacing.sm,
   },
-  goalChange: {
-    marginTop: 2,
+  limitPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  limitPillText: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.bodySemi,
     color: Colors.primary,
-    textDecorationLine: 'underline',
+  },
+  limitPillIcon: {
+    fontSize: FontSize.sm,
+    color: Colors.primary,
   },
   folderStrip: {
     flexGrow: 0,
