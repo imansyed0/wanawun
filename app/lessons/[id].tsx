@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,6 +9,8 @@ import { allCourses } from '@/src/data/courses';
 import { getStartedLessonIds } from '@/src/services/clipProgressService';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useLessonCompletionStore } from '@/src/stores/lessonCompletionStore';
+import { Loader } from '@/src/components/ui/Loader';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 
 export default function CourseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -86,9 +88,7 @@ export default function CourseDetailScreen() {
       </View>
 
       {loadingTicks ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
+        <Loader />
       ) : (
         <FlatList
           data={course.lessons}
@@ -96,6 +96,9 @@ export default function CourseDetailScreen() {
           contentContainerStyle={styles.list}
           renderItem={({ item }) => {
             const isStarted = started.has(item.id);
+            // Naani says "pick a lesson": point at the first one not yet started.
+            const isNext =
+              item.id === (course.lessons.find((l) => !started.has(l.id)) ?? course.lessons[0]).id;
             return (
               <Pressable
                 style={({ pressed }) => [styles.lessonCard, pressed && { opacity: 0.7 }]}
@@ -127,6 +130,7 @@ export default function CourseDetailScreen() {
                   <Text style={styles.lessonTitle}>{item.title}</Text>
                 </View>
                 <Text style={styles.chevron}>{'\u203A'}</Text>
+                <TourGlow step="lessons" when={isNext} radius={BorderRadius.md} inset={3} />
               </Pressable>
             );
           }}
@@ -158,7 +162,6 @@ const styles = StyleSheet.create({
     lineHeight: LineHeight.heading(FontSize.xl),
   },
   author: { fontSize: FontSize.sm, color: Colors.textSecondary, fontStyle: 'italic' },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
   lessonCard: {
     flexDirection: 'row',

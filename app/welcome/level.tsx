@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Grandmother } from '@/src/components/onboarding/Grandmother';
 import { Button } from '@/src/components/ui/Button';
 import { Colors, FontFamily, FontSize, LineHeight, Spacing, BorderRadius } from '@/src/constants/theme';
@@ -58,12 +58,9 @@ export default function LevelScreen() {
     }
     setSaving(false);
 
-    if (user) {
-      // Already signed in (e.g. an existing account on a new phone): carry on into the app.
-      router.replace('/');
-    } else {
-      router.push('/auth/register');
-    }
+    // Next, how many minutes a day; that screen goes on to the account (or,
+    // already signed in, into the app).
+    router.push('/welcome/goal' as Href);
   }
 
   return (

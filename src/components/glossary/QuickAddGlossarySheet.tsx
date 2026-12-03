@@ -34,6 +34,7 @@ import type { WordEntry } from '@/src/types';
 import { stashPendingGlossaryWord } from '@/src/services/pendingGlossaryService';
 import { useQuickAddStore } from '@/src/stores/quickAddStore';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 
 /**
  * The "Add To Glossary" sheet, shared by the whole app and opened by the
@@ -330,16 +331,24 @@ export function QuickAddGlossarySheet() {
                     ) : (
                       <>
                         {recordingState === 'recording' ? <RecordingTimer active /> : null}
-                        <RecordButton
-                          recording={recordingState === 'recording'}
-                          onPress={handleRecordPress}
-                          disabled={adding}
-                          accessibilityLabel={
-                            recordingState === 'recording'
-                              ? 'Stop recording'
-                              : 'Record Kashmiri pronunciation'
-                          }
-                        />
+                        <View>
+                          <RecordButton
+                            recording={recordingState === 'recording'}
+                            onPress={handleRecordPress}
+                            disabled={adding}
+                            accessibilityLabel={
+                              recordingState === 'recording'
+                                ? 'Stop recording'
+                                : 'Record Kashmiri pronunciation'
+                            }
+                          />
+                          {/* Naani asks for the red dot; stop pointing once they're recording. */}
+                          <TourGlow
+                            step="add-word"
+                            when={recordingState !== 'recording'}
+                            radius={BorderRadius.full}
+                          />
+                        </View>
                       </>
                     )}
                   </View>
@@ -364,6 +373,8 @@ export function QuickAddGlossarySheet() {
                 disabled={!canSubmit}
               >
                 <Text style={styles.addButtonText}>{adding ? 'Adding...' : 'Add'}</Text>
+                {/* Lights up once the word is filled in and Add can be tapped. */}
+                <TourGlow step="add-word" when={canSubmit} radius={BorderRadius.md} />
               </Pressable>
               {error ? <Text style={styles.error}>{error}</Text> : null}
               {showSignedOutNote ? (

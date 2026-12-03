@@ -46,6 +46,7 @@ import { TappableKashmiriText } from '@/src/components/ui/TappableKashmiriText';
 import { TappableEnglishText } from '@/src/components/ui/TappableEnglishText';
 import { useQuickAddStore } from '@/src/stores/quickAddStore';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
+import { TourGlow } from '@/src/components/tutorial/TourGlow';
 import { useAuth } from '@/src/hooks/useAuth';
 import {
   getLessonVocab,
@@ -487,7 +488,27 @@ export default function LessonPlayerScreen() {
   }, [markLessonDoneIfEarned, listenedClips]);
 
   const onPlaybackStatusUpdate = useCallback((status: AudioStatus, clipIdx: number, sound: AudioPlayer) => {
-    if (!status.isLoaded) return;
+    if (!status.isLoaded) {
+      // On web, expo-audio reports isLoaded:false only from the media
+      // element's error event: the file is missing or refused (koshur.org
+      // has no Chapter 2 v2.mp3, for one). Ignoring it left the button on
+      // Pause with nothing loading (WAN-60). Native reports isLoaded:false
+      // while a clip is still loading too, so this is web-only.
+      if (Platform.OS === 'web' && !status.playing) {
+        try {
+          sound.remove();
+        } catch {}
+        if (soundRef.current === sound) soundRef.current = null;
+        setIsPlaying(false);
+        setIsLoading(false);
+        setError(
+          clipIdx < clips.length - 1
+            ? "This recording isn't available. Tap next to carry on."
+            : "This recording isn't available."
+        );
+      }
+      return;
+    }
     setPosition((status.currentTime || 0) * 1000);
     setDuration((status.duration || 0) * 1000);
     setIsPlaying(status.playing);
@@ -626,25 +647,32 @@ export default function LessonPlayerScreen() {
   }, [clips, lesson.audioBaseUrl, onPlaybackStatusUpdate, stopLessonAudio, courseId, lessonId]);
 
   const togglePlayPause = async () => {
+    const sound = soundRef.current;
+
+    // Do what the button says. It reads Pause whenever isPlaying is set, and
+    // that can be true before the clip has finished loading (WAN-60). Asking
+    // the player whether it's loaded first used to send a Pause press down the
+    // "not loaded, so start it" path: the same clip was requested again and
+    // the button stayed on Pause with no way to stop it.
+    if (isPlaying) {
+      if (sound?.isLoaded) {
+        sound.pause();
+        setIsPlaying(false);
+      } else {
+        // Still loading: cancel the load and show Play.
+        await stopLessonAudio(false);
+      }
+      return;
+    }
+
     // About to start or resume playback: remind them the + button is there.
-    if (!soundRef.current?.isLoaded || !soundRef.current.playing) {
-      useQuickAddStore.getState().nudgeAddButton();
-    }
-    if (!soundRef.current) {
+    useQuickAddStore.getState().nudgeAddButton();
+    if (!sound || !sound.isLoaded) {
       await playClip(currentClipIdxRef.current);
       return;
     }
-    if (!soundRef.current.isLoaded) {
-      await playClip(currentClipIdxRef.current);
-      return;
-    }
-    if (soundRef.current.playing) {
-      soundRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      soundRef.current.play();
-      setIsPlaying(true);
-    }
+    sound.play();
+    setIsPlaying(true);
   };
 
   // Tapping a content card plays its clip; tapping the card that's already
@@ -1112,6 +1140,8 @@ export default function LessonPlayerScreen() {
               accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
             >
               {renderPlayPauseIcon()}
+              {/* Naani's "play a clip": point here until something plays. */}
+              <TourGlow step="lessons" when={!isPlaying} radius={24} inset={4} />
             </Pressable>
 
             {/* Seek bar: tap or drag anywhere on the 44pt-tall track to scrub */}

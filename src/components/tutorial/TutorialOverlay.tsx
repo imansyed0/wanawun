@@ -389,7 +389,7 @@ function FabHighlight({ bottom }: { bottom: number }) {
   }, [pulse]);
 
   const halo = useAnimatedStyle(() => ({
-    opacity: interpolate(pulse.value, [0, 0.15, 1], [0, 0.5, 0]),
+    opacity: interpolate(pulse.value, [0, 0.15, 1], [0, 0.25, 0]),
     transform: [{ scale: interpolate(pulse.value, [0, 1], [1, 2.4]) }],
   }));
 
@@ -618,7 +618,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     margin: -Spacing.sm,
     borderRadius: BorderRadius.full,
-    borderWidth: 4,
-    borderColor: Colors.secondary,
+    borderWidth: 1.5,
+    // Colors.secondary at low alpha: light, like the screens' TourGlow.
+    borderColor: 'rgba(200, 155, 106, 0.6)',
+    backgroundColor: 'rgba(200, 155, 106, 0.08)',
   },
 });

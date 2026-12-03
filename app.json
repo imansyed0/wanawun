@@ -14,6 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
+      "usesAppleSignIn": true,
       "bundleIdentifier": "org.koshur.wanawun",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -40,6 +41,8 @@
     "plugins": [
       "expo-router",
       "expo-audio",
+      "expo-notifications",
+      "expo-apple-authentication",
       [
         "@react-native-google-signin/google-signin",
         {
