@@ -28,6 +28,12 @@ on:
     paths:
       - '.github/build-trigger/**'
 
+# A newer run cancels the older one's still-waiting release-notes job: the
+# build step below cancels the EAS builds that job was waiting for.
+concurrency:
+  group: eas-build-${{ github.event.inputs.platform || 'android' }}-${{ github.event.inputs.profile || 'preview' }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: EAS Build
@@ -80,6 +86,19 @@ jobs:
           fi
 
           for p in $PLATFORMS; do
+            # A new build supersedes any still waiting or building for the same
+            # platform and profile. Left running, an older build that finishes
+            # later is submitted after the newer one and replaces it on the Play
+            # track. Cancelling a build also cancels its pending submission.
+            for status in new in-queue in-progress; do
+              eas build:list --platform "$p" --build-profile "$PROFILE" --status "$status" \
+                --limit 50 --json --non-interactive 2>/dev/null | jq -r '.[].id'
+            done | sort -u | while read -r old; do
+              [ -n "$old" ] || continue
+              echo "Cancelling older $p build $old"
+              eas build:cancel "$old" --non-interactive || echo "::warning::Couldn't cancel $p build $old"
+            done
+
             SUBMIT=""
             # Production builds go straight to TestFlight (iOS) and the Play
             # internal testing track (Android, see submit.production in eas.json).

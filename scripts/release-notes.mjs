@@ -214,11 +214,26 @@ async function setPlayNotes(versionCode, text) {
   try {
     const { defaultLanguage } = await api('GET', `${editUrl}/details`, token);
     const track = await api('GET', `${editUrl}/tracks/${PLAY_TRACK}`, token);
-    const release = (track.releases ?? []).find((r) => (r.versionCodes ?? []).includes(String(versionCode)));
+    let release = (track.releases ?? []).find((r) => (r.versionCodes ?? []).includes(String(versionCode)));
     if (!release) {
-      await discard();
-      console.log(`  Play: version code ${versionCode} isn't on the ${PLAY_TRACK} track yet`);
-      return undefined;
+      // Uploaded but not (or no longer) on the track: each EAS submission
+      // replaces the track's release, so an older build that finishes later
+      // pushes a newer one off it. Put the newer one back; never an older one.
+      const { bundles = [] } = await api('GET', `${editUrl}/bundles`, token);
+      const uploaded = bundles.some((b) => String(b.versionCode) === String(versionCode));
+      const onTrack = Math.max(0, ...(track.releases ?? []).flatMap((r) => (r.versionCodes ?? []).map(Number)));
+      if (!uploaded) {
+        await discard();
+        console.log(`  Play: version code ${versionCode} isn't on the ${PLAY_TRACK} track yet`);
+        return undefined;
+      }
+      if (onTrack > Number(versionCode)) {
+        await discard();
+        throw new FatalError(`Play: the ${PLAY_TRACK} track already has the newer version code ${onTrack}; leaving it`);
+      }
+      console.log(`  Play: version code ${versionCode} was uploaded but the ${PLAY_TRACK} track has ${onTrack || 'nothing'}; putting ${versionCode} back on it`);
+      release = { versionCodes: [String(versionCode)], status: 'completed' };
+      track.releases = [release];
     }
     const tracks = [PLAY_TRACK, ...PLAY_ALSO_TRACKS].join(' and ');
     if (opt.dryRun) {
