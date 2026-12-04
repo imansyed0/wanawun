@@ -3,6 +3,8 @@
  * Puts the release notes in release-notes/next.md onto a build in the stores:
  * "What's new" on the Play internal release, "What to Test" on the TestFlight
  * build. EAS submits builds but has no way to send notes for either store.
+ * It also releases each Play build on closed testing (PLAY_ALSO_TRACKS), since
+ * EAS can only submit to one track.
  *
  *   node scripts/release-notes.mjs --check
  *       Read the notes and check them against the store limits. Needs nothing.
@@ -35,6 +37,12 @@ const eas = JSON.parse(readFileSync(join(ROOT, 'eas.json'), 'utf8'));
 const PACKAGE = app.android.package;
 const ASC_APP_ID = eas.submit.production.ios.ascAppId;
 const PLAY_TRACK = eas.submit.production.android.track;
+/**
+ * EAS submits to PLAY_TRACK (internal testing). Every build also goes to these
+ * tracks, with the same notes: "alpha" is Play's name for closed testing.
+ * Google reviews closed-testing releases, so testers there get it later.
+ */
+const PLAY_ALSO_TRACKS = ['alpha'];
 const LIMITS = { play: 500, testflight: 4000 };
 const POLL_MS = 60_000;
 
@@ -198,15 +206,29 @@ async function setPlayNotes(versionCode, text) {
       console.log(`  Play: version code ${versionCode} isn't on the ${PLAY_TRACK} track yet`);
       return undefined;
     }
+    const tracks = [PLAY_TRACK, ...PLAY_ALSO_TRACKS].join(' and ');
     if (opt.dryRun) {
       await discard();
-      return `would set "What's new" (${defaultLanguage}) on the ${PLAY_TRACK} release with version code ${versionCode}`;
+      return `would set "What's new" (${defaultLanguage}) on version code ${versionCode} and release it on ${tracks}`;
     }
     release.releaseNotes = [
       ...(release.releaseNotes ?? []).filter((n) => n.language !== defaultLanguage),
       { language: defaultLanguage, text },
     ];
     await api('PUT', `${editUrl}/tracks/${PLAY_TRACK}`, token, { track: PLAY_TRACK, releases: track.releases });
+    for (const other of PLAY_ALSO_TRACKS) {
+      // Never move a track back to an older build (e.g. re-sending old notes).
+      const current = await api('GET', `${editUrl}/tracks/${other}`, token).catch(() => ({}));
+      const newest = Math.max(0, ...(current.releases ?? []).flatMap((r) => (r.versionCodes ?? []).map(Number)));
+      if (newest > Number(versionCode)) {
+        console.log(`  Play: ${other} already has version code ${newest}; leaving it`);
+        continue;
+      }
+      await api('PUT', `${editUrl}/tracks/${other}`, token, {
+        track: other,
+        releases: [{ name: release.name, versionCodes: [String(versionCode)], status: 'completed', releaseNotes: release.releaseNotes }],
+      });
+    }
     try {
       await api('POST', `${editUrl}:commit`, token);
     } catch (error) {
@@ -214,7 +236,7 @@ async function setPlayNotes(versionCode, text) {
       if (!(error instanceof FatalError) || !/changesNotSentForReview/i.test(error.body ?? '')) throw error;
       await api('POST', `${editUrl}:commit?changesNotSentForReview=true`, token);
     }
-    return `set "What's new" (${defaultLanguage}) on the ${PLAY_TRACK} release with version code ${versionCode}`;
+    return `set "What's new" (${defaultLanguage}) on version code ${versionCode} and released it on ${tracks}`;
   } catch (error) {
     await discard();
     throw error;
