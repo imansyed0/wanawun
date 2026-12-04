@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Animated,
   PanResponder,
@@ -63,11 +62,6 @@ import { TourGlow } from '@/src/components/tutorial/TourGlow';
 /** How often the due counters and queue re-evaluate against the clock. */
 const CLOCK_TICK_MS = 20 * 1000;
 
-// Per device, not per account: closing a panel you've read is a preference of
-// this phone's, and it isn't worth a round trip to the database. It does mean a
-// new phone shows the explanation again, which is the right way round anyway.
-const INTRO_DISMISSED_KEY = 'flashcardsIntroDismissed';
-
 const RATING_LABEL: Record<ReviewRating, string> = {
   again: 'Again',
   hard: 'Hard',
@@ -94,25 +88,6 @@ export default function FlashcardsScreen() {
   const swipeThreshold = Math.max(40, Math.min(88, width * 0.18));
   const swipeDismissDistance = width + 140;
 
-  // Below this the explanation and a legible card don't both fit, and the card
-  // is the one they came for: it keeps shrinking politely but its own contents
-  // start colliding somewhere under 200pt. The explanation stands down instead.
-  const hidesIntro = height < 700;
-  // Dismissed with the x and remembered: the explanation is for the first visit
-  // or two, and having to read past it every time is its own annoyance. null
-  // until the answer is read back, so a dismissed panel never flashes up first.
-  const [introDismissed, setIntroDismissed] = useState<boolean | null>(null);
-  useEffect(() => {
-    AsyncStorage.getItem(INTRO_DISMISSED_KEY)
-      .then((raw) => setIntroDismissed(raw === 'true'))
-      .catch(() => setIntroDismissed(false));
-  }, []);
-  const dismissIntro = useCallback(() => {
-    setIntroDismissed(true);
-    // Losing the preference is a small thing next to blocking the tap on it.
-    AsyncStorage.setItem(INTRO_DISMISSED_KEY, 'true').catch(() => {});
-  }, []);
-  const showsIntro = !hidesIntro && introDismissed === false;
   // Only a ceiling, so the card doesn't sprawl on a tablet. The deck is a flex
   // item inside a flex:1 area and already takes exactly what is free; working
   // this out from the screen's chrome instead just guessed low and left the
@@ -668,29 +643,6 @@ export default function FlashcardsScreen() {
           </ScrollView>
         ) : null}
 
-        {/* The wrapper, not the Card, carries onLayout: Card takes no layout
-            callback, and measuring here counts the spacing above it too. */}
-        {!showsIntro ? null : (
-        <View style={styles.introSection}>
-          <Card style={[styles.introCard, isShortHeight && styles.introCardShort]}>
-            <Pressable
-              style={styles.introDismiss}
-              onPress={dismissIntro}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Hide this explanation"
-            >
-              <Text style={styles.introDismissText}>{'\u00D7'}</Text>
-            </Pressable>
-            <Text style={[styles.introText, isShortHeight && styles.introTextShort]}>
-              Each word in your glossary becomes two cards, Kashmiri to English and
-              back. Guess, then say how well you knew it. Ones you fumble come back in
-              minutes, ones you know wait days.
-            </Text>
-          </Card>
-        </View>
-        )}
-
         <View style={[styles.statsRow, isCompactHeight && styles.statsRowCompact]}>
           <Card style={[styles.statCard, isShortHeight && styles.statCardShort]}>
             <Text style={styles.statLabel}>New</Text>
@@ -1108,44 +1060,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodyBold,
     color: Colors.primaryDark,
   },
-  introSection: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-  },
-  introDismiss: {
-    position: 'absolute',
-    top: Spacing.xs,
-    right: Spacing.xs,
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1,
-  },
-  introDismissText: {
-    fontSize: FontSize.lg,
-    lineHeight: LineHeight.body(FontSize.lg),
-    color: Colors.textLight,
-  },
-  introCard: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.md,
-  },
-  introCardShort: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.sm,
-  },
-  introText: {
-    paddingRight: Spacing.md,
-    fontSize: FontSize.sm,
-    lineHeight: LineHeight.body(FontSize.sm),
-    fontFamily: FontFamily.body,
-    color: Colors.textSecondary,
-  },
-  introTextShort: {
-    fontSize: FontSize.xs,
-    lineHeight: LineHeight.body(FontSize.xs),
-  },
   statsRow: {
     flexDirection: 'row',
     gap: Spacing.sm,
@@ -1190,10 +1104,12 @@ const styles = StyleSheet.create({
   dueValue: {
     color: Colors.correct,
   },
+  // Same side gutter as the stats row above, so the card, the rating pills and
+  // the Reveal button all line up with the New / Learning / Due boxes.
   deckArea: {
     flex: 1,
     minHeight: 0,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
     justifyContent: 'center',
   },
@@ -1418,13 +1334,12 @@ const styles = StyleSheet.create({
   actionFooter: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
   },
-  // Margin, not padding, so the tour glow hugs the pills and not the gutter.
+  // No inset of its own: the deck area's gutter already lines the pills up
+  // with the card edges, and the tour glow still hugs the pills.
   ratingRow: {
     flexDirection: 'row',
     gap: Spacing.xs,
-    marginHorizontal: Spacing.md,
   },
   ratingPill: {
     flex: 1,
