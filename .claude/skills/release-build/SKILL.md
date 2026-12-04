@@ -219,6 +219,13 @@ files are `~/.google-play/wanawun-play-service-account.json` and
 `~/.appstoreconnect/private_keys/AuthKey_LYB3LRG3UB.p8`. Add `--dry-run` to
 look up the release without changing it.
 
+**Never set Play notes while EAS is still submitting.** Play allows one edit
+at a time, so opening another one makes Play discard EAS's edit, and the
+submission fails with `EAS_GOOGLE_PLAY_EDIT_INVALID`. With `--build` the script
+waits for EAS's submission to finish before it touches Play. With
+`--platform/--version` it doesn't, so only use that on a build that's already
+on the track.
+
 Draft it from the merge you just built: `git log --oneline <previous tag or
 commit>..HEAD` is the raw material. Write for the person using the app, not the
 person who wrote the code — "Naani now asks for a word before you leave a
@@ -314,6 +321,7 @@ rebuilding.
 | `build:list` says `submissions: 0` on a build you auto-submitted | Expected, and meaningless — that field doesn't populate. Check `submit:list` instead |
 | Play rejects the release for missing release notes | "What's new" is required per release; re-send with the `release-notes.yml` workflow |
 | Release notes job: `FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED` | Apple wants a new agreement accepted: App Store Connect → Business (or developer.apple.com → Account). Only the account holder can |
+| Android submission: `EAS_GOOGLE_PLAY_EDIT_INVALID` | Something else opened a Play edit during the submission. Re-send the same build with `eas submit --platform android --id <build-id> --profile production --non-interactive`, then re-send the notes with the `release-notes.yml` workflow |
 | Release notes job: `missing GOOGLE_PLAY_…` / `ASC_…` | A GitHub secret isn't set; see [Release messaging](#release-messaging) |
 | iOS build: provisioning profile "doesn't include the Push Notifications / Sign In with Apple capability" | The App ID lacks those capabilities and CI skips capability sync. Turn them on for `org.koshur.wanawun` in the Apple Developer portal (Identifiers → the app → Capabilities). That makes the old profile invalid, and a `--non-interactive` build never checks with Apple, so it reuses it anyway. Run one build interactively with the App Store Connect key in `EXPO_ASC_API_KEY_PATH` / `EXPO_ASC_KEY_ID` / `EXPO_ASC_ISSUER_ID` / `EXPO_APPLE_TEAM_ID`, answer **no** to "reuse the original profile" and **yes** to "Generate a new Apple Provisioning Profile". After that, CI builds use the new profile |
 | `gh workflow run` says the workflow isn't found | You're not on a branch whose default-branch copy has it; dispatch reads the workflow from the default branch |

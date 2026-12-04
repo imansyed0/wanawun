@@ -140,13 +140,21 @@ function summary(line) {
 
 // --------------------------------------------------------------------- EAS
 
-function easBuild(id) {
+function easJson(easArgs) {
   const [cmd, ...base] = (process.env.EAS_CLI || 'npx --yes eas-cli@latest').split(' ');
-  const out = execFileSync(cmd, [...base, 'build:view', id, '--json'], {
+  const out = execFileSync(cmd, [...base, ...easArgs, '--json'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  return JSON.parse(out.slice(out.indexOf('{')));
+  return JSON.parse(out.slice(out.search(/[[{]/)));
+}
+
+const easBuild = (id) => easJson(['build:view', id]);
+
+/** The newest EAS submission of this build, if there is one yet. */
+function easSubmission(buildId, platform) {
+  const submissions = easJson(['submit:list', '--platform', platform, '--limit', '20', '--non-interactive']);
+  return submissions.find((s) => s.submittedBuild?.id === buildId);
 }
 
 // -------------------------------------------------------------- Google Play
@@ -289,6 +297,17 @@ async function run({ platform, version, easId }) {
     if (easId) {
       const status = easBuild(easId).status;
       if (status === 'ERRORED' || status === 'CANCELED') throw new FatalError(`${label}: EAS build ${easId} ${status.toLowerCase()}, so there's nothing to add notes to`);
+      // Wait for EAS to finish submitting before touching the store. Play
+      // allows one edit at a time: opening ours while EAS's is open makes Play
+      // throw EAS's away, and the submission fails (EAS_GOOGLE_PLAY_EDIT_INVALID).
+      const submission = easSubmission(easId, platform);
+      if (submission?.status === 'ERRORED' || submission?.status === 'CANCELED') {
+        throw new FatalError(`${label}: EAS couldn't submit build ${version}: ${submission.error?.message ?? submission.status.toLowerCase()}. Re-send it with \`eas submit --platform ${platform} --id ${easId}\`, then run the Release notes workflow`);
+      }
+      if (submission?.status !== 'FINISHED') {
+        console.log(`  ${label}: waiting for EAS to submit build ${version} (${submission ? submission.status.toLowerCase().replace(/_/g, ' ') : 'not started'})`);
+        return undefined;
+      }
     }
     return attempt(version, text);
   });
