@@ -26,9 +26,12 @@ recordings).
 These hold in every skill. If Claude is about to do one of them, it stops,
 explains what will happen and what it affects, and waits for a clear "yes".
 
-- **Never write to the live database.** No changes to Supabase data, no
-  database migrations, no uploads to storage. Testers' accounts and progress
-  live there.
+- **Never write to the live database directly.** No hand-edited Supabase
+  data, no database migrations, no uploads to storage, and never touch other
+  people's accounts. Testers' accounts and progress live there.
+  Using the app signed in as the **test account** is fine, though: adding
+  words, rating flashcards, changing settings or finishing lessons on it is
+  how changes get tested, and needs no "yes".
 - **Never merge a PR, push to `main`, or delete anything** (files, branches,
   tickets, data) without your explicit go-ahead.
 - **One ticket per PR.** Small changes are easy to review and easy to undo.
