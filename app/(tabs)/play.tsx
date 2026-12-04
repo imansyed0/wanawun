@@ -107,54 +107,6 @@ export default function PracticeScreen() {
 
         <ScreenHeaderDecoration variant="saffron" />
 
-        {progress ? (
-          <Card style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.cardTitle}>
-                {progress.streak > 0
-                  ? `${progress.streak}-day streak`
-                  : 'Start a streak today'}
-              </Text>
-              <Text style={styles.cardMeta}>
-                {progress.studiedToday ? 'Done today ✓' : 'Not yet today'}
-              </Text>
-            </View>
-            <StreakWeek week={progress.week} size={26} />
-            <View style={styles.goalRow}>
-              <Text style={styles.goalLabel}>Daily goal</Text>
-              <Text style={styles.goalValue}>
-                {Math.min(progress.todayXp, progress.goalXp)} / {progress.goalXp} XP
-              </Text>
-            </View>
-            <Bar fraction={progress.todayXp / progress.goalXp} color={Colors.primary} />
-          </Card>
-        ) : null}
-
-        {progress ? (
-          <Card style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.cardTitle}>Daily quests</Text>
-              <Text style={styles.cardMeta}>
-                {questsDone === progress.quests.length ? 'All done ✓' : `New in ${hoursLeft()}`}
-              </Text>
-            </View>
-            {progress.quests.map((quest) => (
-              <View key={quest.id} style={styles.quest}>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.questTitle, quest.done && styles.questDone]}>
-                    {quest.done ? '✓ ' : ''}
-                    {quest.title}
-                  </Text>
-                  <Text style={styles.questCount}>
-                    {quest.current} / {quest.target}
-                  </Text>
-                </View>
-                <Bar fraction={quest.current / quest.target} />
-              </View>
-            ))}
-          </Card>
-        ) : null}
-
         <View>
           <Text style={styles.sectionTitle}>Practise</Text>
           <View style={styles.modes}>
@@ -190,6 +142,59 @@ export default function PracticeScreen() {
             })}
           </View>
         </View>
+
+        {/* Practice first: it's what people open this tab for. Streak and
+            quests sit underneath; the chips in the header keep the headline
+            numbers in view. */}
+        {progress ? (
+          <View>
+            <Text style={styles.sectionTitle}>Your progress</Text>
+            <View style={styles.progressCards}>
+              <Card style={styles.card}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.cardTitle}>
+                    {progress.streak > 0
+                      ? `${progress.streak}-day streak`
+                      : 'Start a streak today'}
+                  </Text>
+                  <Text style={styles.cardMeta}>
+                    {progress.studiedToday ? 'Done today ✓' : 'Not yet today'}
+                  </Text>
+                </View>
+                <StreakWeek week={progress.week} size={26} />
+                <View style={styles.goalRow}>
+                  <Text style={styles.goalLabel}>Daily goal</Text>
+                  <Text style={styles.goalValue}>
+                    {Math.min(progress.todayXp, progress.goalXp)} / {progress.goalXp} XP
+                  </Text>
+                </View>
+                <Bar fraction={progress.todayXp / progress.goalXp} color={Colors.primary} />
+              </Card>
+              <Card style={styles.card}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.cardTitle}>Daily quests</Text>
+                  <Text style={styles.cardMeta}>
+                    {questsDone === progress.quests.length ? 'All done ✓' : `New in ${hoursLeft()}`}
+                  </Text>
+                </View>
+                {progress.quests.map((quest) => (
+                  <View key={quest.id} style={styles.quest}>
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.questTitle, quest.done && styles.questDone]}>
+                        {quest.done ? '✓ ' : ''}
+                        {quest.title}
+                      </Text>
+                      <Text style={styles.questCount}>
+                        {quest.current} / {quest.target}
+                      </Text>
+                    </View>
+                    <Bar fraction={quest.current / quest.target} />
+                  </View>
+                ))}
+              </Card>
+            </View>
+          </View>
+        ) : null}
 
         {/* Fake door (WAN-48), moved below practice so the interest logging
             carries on while games are still being built. */}
@@ -277,6 +282,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   modes: { gap: Spacing.sm },
+  progressCards: { gap: Spacing.md },
   modeCard: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -13,16 +13,13 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• A new Practice tab: quick rounds from your glossary, plus Listening, Conversations and Mistakes practice.
-• Keep a daily streak. Practice, flashcard reviews and lesson clips all count.
-• Earn XP, finish daily quests and collect badges, all on your Profile.
-• Fixed the app jumping back to the Glossary in the middle of a lesson.
+• Practice tab: the practice buttons are now at the top, with your streak and daily quests below them.
+• Flashcards: the card no longer cuts off the answer on smaller screens, and the long explanation is gone.
+• Lessons: fixed odd ? boxes that showed up in some lesson pages.
 
 ## TestFlight
 
-Please try the new Practice tab (the lightning bolt):
-• Do a Quick practice round. Get a few wrong and check they come back at the end.
-• Try Listening, Conversations and Mistakes.
-• Check your streak, XP and daily quests update afterwards, on Practice and on Profile.
-• Do a flashcard review or play a lesson clip, and check it counts toward your streak.
-• Leave the app open in a lesson for a while. It should no longer jump back to the Glossary tab.
+Thanks for the feedback. This build has small fixes from it:
+• Open the Practice tab. The practice buttons should be at the top, with your streak and daily quests under "Your progress".
+• Open Flashcards and reveal a few answers. The whole card should show every time: the word, the speaker button and the answer box, never cut off at the bottom. The card should also be bigger than before, and the explanation panel is gone.
+• Open a lesson such as "His, Hers & Colours" and look through the Lesson tab. There should be no more ? boxes in the words; you'll see a small raised y in places like lʸodur (yellow) instead.

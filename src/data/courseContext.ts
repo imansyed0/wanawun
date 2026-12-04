@@ -36,6 +36,21 @@ function normalizeText(text?: string) {
     .trim();
 }
 
+// The CIIL lesson pages were scraped with a lost character encoding: every
+// palatalisation mark (a raised "y", as in lyodur "yellow") and every English
+// apostrophe/quote came through as U+FFFD, which shows as a "?" box. Put them
+// back: apostrophes in English contractions/possessives, quotes around the few
+// quoted English glosses, and a modifier letter ʸ everywhere else.
+function normalizeHtml(html?: string) {
+  if (!html) return html;
+
+  return html
+    .replace(/([A-Za-z])\uFFFD([st])(?![A-Za-z:])/g, '$1\u2019$2')
+    .replace(/\uFFFD(?=(?:who|to|About)\b)/g, '\u2018')
+    .replace(/\b(who|be|Home)\uFFFD/g, '$1\u2019')
+    .replace(/\uFFFD/g, '\u02B8');
+}
+
 function splitCiilHighlights(lines: string[]) {
   const fragments = lines.flatMap((line) =>
     line
@@ -71,7 +86,7 @@ function sanitizeContext(context: LessonCourseContext): LessonCourseContext {
       ...context,
       note: '',
       intro,
-      htmlContent: context.htmlContent,
+      htmlContent: normalizeHtml(context.htmlContent),
       highlights: [],
       sections: (context.sections || []).map((section) => ({
         title: normalizeText(section.title),
@@ -99,7 +114,7 @@ function sanitizeContext(context: LessonCourseContext): LessonCourseContext {
     ...context,
     note: normalizeText(context.note),
     intro,
-    htmlContent: context.htmlContent,
+    htmlContent: normalizeHtml(context.htmlContent),
     sections: (context.sections || []).map((section) => ({
       title: normalizeText(section.title),
       items: section.items.map(normalizeText).filter(Boolean),
