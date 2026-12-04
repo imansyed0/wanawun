@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from '@/src/lib/supabase';
@@ -9,6 +10,9 @@ export const MAX_BETA_FEEDBACK_LENGTH = 2000;
 // running, and a report without it is impossible to place against a TestFlight
 // or Play build.
 const APP_VERSION = Constants.expoConfig?.version ?? null;
+// The store version above stays the same across builds; this is the iOS build
+// number / Android version code that tells them apart. Null on web.
+const APP_BUILD = Application.nativeBuildVersion ?? null;
 
 async function currentUserId(): Promise<string | null> {
   try {
@@ -35,6 +39,7 @@ export async function submitBetaFeedback(feedback: string): Promise<void> {
     user_id: await currentUserId(),
     platform: Platform.OS,
     app_version: APP_VERSION,
+    app_build: APP_BUILD,
   });
   if (error) throw error;
 }
