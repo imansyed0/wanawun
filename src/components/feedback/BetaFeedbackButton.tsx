@@ -21,7 +21,7 @@ export const BETA_FEEDBACK_ENABLED = true;
 // Route groups whose own top-right is taken, or where a floating button would
 // sit on a native stack header: the lesson player's "koshur.org ↗" link, the
 // sign-in/up screens, the game screens, and the launch/welcome flow.
-const HIDDEN_SEGMENTS = new Set(['auth', 'game', 'lessons', 'welcome', '+not-found']);
+const HIDDEN_SEGMENTS = new Set(['auth', 'game', 'lessons', 'practice', 'welcome', '+not-found']);
 
 const BUTTON_SIZE = 36;
 const ICON_SIZE = 20;

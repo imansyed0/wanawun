@@ -84,7 +84,7 @@ export async function saveLearnerLevel(level: LearnerLevel, userId?: string): Pr
 // rain, not the literary bə̄riš.
 // ---------------------------------------------------------------------------
 
-type StarterEntry = { kashmiri: string; english: string; audioId: string };
+export type StarterEntry = { kashmiri: string; english: string; audioId: string };
 
 const STARTER_SETS: Record<LearnerLevel, StarterEntry[]> = {
   beginner: [
@@ -142,6 +142,14 @@ const STARTER_SETS: Record<LearnerLevel, StarterEntry[]> = {
     { kashmiri: 'wārι kārι', english: "you're welcome", audioId: '04623' },
   ],
 };
+
+/**
+ * Every speaker-reviewed starter word, all levels, with its native recording.
+ * Practice tops a small glossary up from these.
+ */
+export function allStarterEntries(): StarterEntry[] {
+  return LEVELS.flatMap((level) => STARTER_SETS[level]);
+}
 
 /** Pure: learner level → starter list. */
 export function pickStarterEntries(level: LearnerLevel): StarterEntry[] {
