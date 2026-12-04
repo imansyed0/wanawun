@@ -14,12 +14,12 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 What's new
 
 • Practice tab: the practice buttons are now at the top, with your streak and daily quests below them.
-• Flashcards: a tidier screen. The long explanation is gone and the card lines up with the counters above it.
+• Flashcards: the card no longer cuts off the answer on smaller screens, and the long explanation is gone.
 • Lessons: fixed odd ? boxes that showed up in some lesson pages.
 
 ## TestFlight
 
 Thanks for the feedback. This build has small fixes from it:
 • Open the Practice tab. The practice buttons should be at the top, with your streak and daily quests under "Your progress".
-• Open Flashcards. The explanation panel is gone, and the card, the Reveal button and the Again/Hard/Good/Easy buttons should line up with the New / Learning / Due boxes.
+• Open Flashcards and reveal a few answers. The whole card should show every time: the word, the speaker button and the answer box, never cut off at the bottom. The card should also be bigger than before, and the explanation panel is gone.
 • Open a lesson such as "His, Hers & Colours" and look through the Lesson tab. There should be no more ? boxes in the words; you'll see a small raised y in places like lʸodur (yellow) instead.

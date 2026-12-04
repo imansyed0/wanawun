@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Card } from '@/src/components/ui/Card';
 import { Loader } from '@/src/components/ui/Loader';
 import { Button } from '@/src/components/ui/Button';
@@ -59,6 +58,15 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
 import { TourGlow } from '@/src/components/tutorial/TourGlow';
 
+/**
+ * Room kept under the rating buttons for the floating "+" (QuickAddFab: 56pt,
+ * Spacing.md above the tab bar), so it never sits on the Easy button. The tab
+ * bar is laid out below this screen, not over it, so its height is not added
+ * here: adding it (as this used to) wasted the tab bar's whole height again,
+ * home-bar inset included, and took it out of the card on every iPhone.
+ */
+const FAB_CLEARANCE = 56 + Spacing.md + Spacing.xs;
+
 /** How often the due counters and queue re-evaluate against the clock. */
 const CLOCK_TICK_MS = 20 * 1000;
 
@@ -80,7 +88,6 @@ export default function FlashcardsScreen() {
   const { user } = useAuth();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
   const isCompactHeight = height < 820;
   const isShortHeight = height < 760;
   const actionBarHeight = isCompactHeight ? 60 : 72;
@@ -503,6 +510,20 @@ export default function FlashcardsScreen() {
     charWidthEm: CHAR_EM[answerFont],
     maxLines: 3,
   });
+  // The least height the card can show everything in, at the floor type sizes
+  // if it has to come to that. The card hides its overflow, so any less and the
+  // answer box is sliced off the bottom -- what a tester saw on an iPhone with
+  // the explanation open. The deck is never squeezed below this; when the
+  // screen is that short the page scrolls instead. Zero until the card has been
+  // measured, since the fit can't count wrapped lines without a width.
+  const cardNeed =
+    cardBox.width > 0
+      ? Math.ceil(
+          cardChrome +
+            promptFit.lines * promptFit.lineHeight +
+            answerFit.lines * answerFit.lineHeight,
+        )
+      : 0;
   const topCardRotate = swipeX.interpolate({
     inputRange: [-width / 2, 0, width / 2],
     outputRange: ['-11deg', '0deg', '11deg'],
@@ -529,15 +550,14 @@ export default function FlashcardsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View
-        style={[
-          styles.screen,
-          {
-            // tabBarHeight already includes the bottom safe-area inset, and
-            // the SafeAreaView above no longer adds it a third time.
-            paddingBottom: tabBarHeight + Spacing.md,
-          },
-        ]}
+      {/* Fills the screen exactly when everything fits, so nothing moves; only
+          when the card can't get the height it needs (see cardNeed) does the
+          page grow past the screen and scroll, instead of clipping the card. */}
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[styles.screenContent, { paddingBottom: FAB_CLEARANCE }]}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
         <View style={[styles.header, isCompactHeight && styles.headerCompact]}>
           <Text style={[styles.title, isShortHeight && styles.titleShort]}>Flashcards</Text>
@@ -732,7 +752,7 @@ export default function FlashcardsScreen() {
                 style={[
                   styles.deckViewport,
                   isCompactHeight && styles.deckViewportCompact,
-                  { maxHeight: deckHeight },
+                  { minHeight: cardNeed, maxHeight: Math.max(deckHeight, cardNeed) },
                 ]}
                 onLayout={(event) => {
                   const { width: w, height: h } = event.nativeEvent.layout;
@@ -918,7 +938,7 @@ export default function FlashcardsScreen() {
             </View>
           )}
         </View>
-      </View>
+      </ScrollView>
 
       <FolderSheet
         folder={editingFolder}
@@ -945,6 +965,9 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+  },
+  screenContent: {
+    flexGrow: 1,
   },
   header: {
     paddingHorizontal: Spacing.lg,
@@ -1106,16 +1129,20 @@ const styles = StyleSheet.create({
   },
   // Same side gutter as the stats row above, so the card, the rating pills and
   // the Reveal button all line up with the New / Learning / Due boxes.
+  // Grow into spare room, but never shrink below what they hold: the deck's
+  // floor (cardNeed) has to push the page taller, not be squeezed under it.
   deckArea: {
-    flex: 1,
-    minHeight: 0,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
     justifyContent: 'center',
   },
   deckContent: {
-    flex: 1,
-    minHeight: 0,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
     alignItems: 'stretch',
     justifyContent: 'center',
     gap: Spacing.sm,
@@ -1135,9 +1162,9 @@ const styles = StyleSheet.create({
   reviewAheadButton: {
     marginTop: Spacing.md,
   },
-  // Flex, not a fixed height: deckHeight is only a ceiling now. The deck can
-  // never be taller than the space deckArea actually has, so it can't spill out
-  // of it and over the stat cards -- which is what a fixed height let it do.
+  // Flex, not a fixed height: it takes the free space, up to deckHeight. Its
+  // floor (cardNeed, set inline) is what the card's contents need; when the
+  // screen can't spare that, the page scrolls rather than the card clipping.
   deckViewport: {
     alignSelf: 'stretch',
     flexGrow: 1,
