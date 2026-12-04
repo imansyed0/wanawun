@@ -127,6 +127,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
+
+      # eas build:view reads the app config, which loads its plugins
+      # (expo-router etc.) from node_modules; without them it fails.
+      - name: Install dependencies
+        run: npm ci
 
       - name: Setup EAS
         uses: expo/expo-github-action@v8
