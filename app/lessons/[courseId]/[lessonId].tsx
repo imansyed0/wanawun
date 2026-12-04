@@ -1758,10 +1758,18 @@ export default function LessonPlayerScreen() {
                           </Pressable>
                         )}
                       </View>
-                      <View style={{ flex: 1 }}>
+                      {/* Tapping the word plays it too, like the play button beside it. */}
+                      <Pressable
+                        style={{ flex: 1 }}
+                        onPress={() => handleVocabPlay(item)}
+                        disabled={!hasItemAudio || isItemRecording || isItemSaving}
+                        accessibilityRole={hasItemAudio ? 'button' : undefined}
+                        accessibilityLabel={`${item.kashmiri}, ${item.english}`}
+                        accessibilityHint={hasItemAudio ? 'Plays the word' : undefined}
+                      >
                         <Text style={styles.vocabKashmiri}>{item.kashmiri}</Text>
                         <Text style={styles.vocabEnglish}>{item.english}</Text>
-                      </View>
+                      </Pressable>
                       <View style={styles.vocabActions}>
                         {isItemSaving ? (
                           <ActivityIndicator size="small" color={Colors.primary} />

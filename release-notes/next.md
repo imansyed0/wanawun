@@ -13,9 +13,11 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• Practice: a tidier answer panel. The small "Report a problem" link under each answer is gone, so it's just your result and Continue.
+• Tap a Kashmiri word to hear it in more places: the words in Match the pairs, the word Naani shows in "Select the correct meaning", and the words you've saved in a lesson's Words tab.
 
 ## TestFlight
 
 Thanks for the feedback. This build has a small change from it:
-• Start a practice round (any kind) and answer a question. The panel that slides up should show only your result (and "Add to glossary" where it applies) and the Continue button, with no "Report a problem" link. You can still send feedback with the app's feedback button or through TestFlight.
+• Practice → Mixed: when Match the pairs comes up, tap a Kashmiri word on the left. You should hear it (for words that have a recording), and matching should work as before.
+• In "Select the correct meaning", tap the Kashmiri word in Naani's bubble itself, not just the play button: it should play.
+• In a lesson's Words tab, tap one of your saved words (not the play button): it should play, and tapping again stops it.
