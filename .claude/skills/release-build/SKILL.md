@@ -15,9 +15,10 @@ A release is five steps, and the last two are the ones that get skipped:
 4. **Submit it.** A finished build is not a shipped build — see
    [Submission](#submission). This does not happen by itself unless you asked
    for it when you started the build.
-5. **Write the release notes.** Play requires "What's new" on every release and
-   no tooling here supplies it — see [Release messaging](#release-messaging).
-   Draft it without being asked.
+5. **Write the release notes** in `release-notes/next.md` *before* the build is
+   started. The build workflow copies them into Play and TestFlight once each
+   build lands — see [Release messaging](#release-messaging). Draft them
+   without being asked.
 
 Paths are relative to the repo root.
 
@@ -78,9 +79,16 @@ Watch it:
 gh run list --workflow=eas-build.yml --limit 3
 ```
 
-The run itself finishes in about a minute — it only *starts* the builds
-(`--no-wait`). Don't read a green check as "the build passed"; it means the
-build was queued. Go look at EAS for the real outcome.
+The `build` job finishes in about a minute — it only *starts* the builds
+(`--no-wait`). Don't read a green check on it as "the build passed"; it means
+the build was queued. Go look at EAS for the real outcome.
+
+For `production` the run has a second job, **Release notes**, which waits (up
+to ~40 min) for each build to reach Play and finish processing in TestFlight,
+then sets its notes from `release-notes/next.md`. It is red if a build failed
+on EAS or a store refused the notes; its summary says which. The `build` job
+also checks the notes file first and refuses to start if a section is empty or
+too long.
 
 The workflow also fires on a push of an `eas-build-*` tag, or a push to a
 `claude/**` branch that touches `.github/build-trigger/**`. That last one is how
@@ -182,11 +190,34 @@ npx --yes eas-cli@latest submit:list --limit 5 --non-interactive
 
 ## Release messaging
 
-**A release needs words, and nobody is going to write them but you.** Neither
-`eas build` nor `eas submit` carries release notes for this project: `eas.json`
-sets only `track` and `ascAppId`. The text is typed into the consoles by hand,
-so draft it as part of the release and hand it over ready to paste — don't
-wait to be asked.
+**A release needs words, and nobody is going to write them but you.** EAS has
+no way to send release notes to either store, so `scripts/release-notes.mjs`
+does it through the Play and App Store Connect APIs, reading
+`release-notes/next.md`:
+
+- `## Play` → "What's new" on the Play internal release (500 characters).
+- `## TestFlight` → "What to Test" on the TestFlight build (4000 characters).
+
+Update that file on the branch being released, before the build starts — the
+workflow builds `main` and reads the file from it. Then the CI route sets the
+notes by itself.
+
+Other ways to run it:
+
+```bash
+node scripts/release-notes.mjs --check          # lengths, no keys needed
+```
+
+```bash
+gh workflow run release-notes.yml -f platform=all -f version=<build number>   # re-send to a build already in the stores
+```
+
+Locally it needs the same keys as CI in the environment (see the script's
+header). The keys live in GitHub secrets `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`,
+`ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY`; on the owner's Mac the
+files are `~/.google-play/wanawun-play-service-account.json` and
+`~/.appstoreconnect/private_keys/AuthKey_LYB3LRG3UB.p8`. Add `--dry-run` to
+look up the release without changing it.
 
 Draft it from the merge you just built: `git log --oneline <previous tag or
 commit>..HEAD` is the raw material. Write for the person using the app, not the
@@ -217,8 +248,8 @@ What's new
 • The Lessons tab no longer flashes "start here" on the wrong course.
 ```
 
-Say plainly which of these you have drafted and which still need a human in the
-console — you cannot enter them yourself.
+The App Store "What's New" (public release) is not automated — that one still
+goes into App Store Connect by hand. Say so when it applies.
 
 ## Profiles
 
@@ -233,8 +264,10 @@ console — you cannot enter them yourself.
 `eas.json` sets `"appVersionSource": "remote"`, so **EAS owns the build number,
 not the repo.** `app.json` holds the marketing version (`1.0.0`) and nothing in
 git records the build number; `autoIncrement` on the `production` profile bumps
-it server-side each time. iOS build number and Android versionCode advance
-together — build 7 was the last of both.
+it server-side each time. iOS build numbers and Android version codes are
+counted separately and no longer match (in December 2026, iOS 22 and Android
+16), because an iOS build attempt that stops before building still uses up a
+number.
 
 The practical consequence: every `production` build burns a version, even one
 you abandon. Re-running a release because the first one wasn't submitted gives
@@ -279,7 +312,10 @@ rebuilding.
 |---|---|
 | Build finished but testers see nothing | Confirm with `submit:list` first; if no `finished` submission matches that build number, submit it: `eas submit --platform <p> --latest` |
 | `build:list` says `submissions: 0` on a build you auto-submitted | Expected, and meaningless — that field doesn't populate. Check `submit:list` instead |
-| Play rejects the release for missing release notes | "What's new" is required per release; see [Release messaging](#release-messaging) |
+| Play rejects the release for missing release notes | "What's new" is required per release; re-send with the `release-notes.yml` workflow |
+| Release notes job: `FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED` | Apple wants a new agreement accepted: App Store Connect → Business (or developer.apple.com → Account). Only the account holder can |
+| Release notes job: `missing GOOGLE_PLAY_…` / `ASC_…` | A GitHub secret isn't set; see [Release messaging](#release-messaging) |
+| iOS build: provisioning profile "doesn't include the Push Notifications / Sign In with Apple capability" | The App ID lacks those capabilities and CI skips capability sync. Turn them on for `org.koshur.wanawun` in the Apple Developer portal (Identifiers → the app → Capabilities). That makes the old profile invalid, and a `--non-interactive` build never checks with Apple, so it reuses it anyway. Run one build interactively with the App Store Connect key in `EXPO_ASC_API_KEY_PATH` / `EXPO_ASC_KEY_ID` / `EXPO_ASC_ISSUER_ID` / `EXPO_APPLE_TEAM_ID`, answer **no** to "reuse the original profile" and **yes** to "Generate a new Apple Provisioning Profile". After that, CI builds use the new profile |
 | `gh workflow run` says the workflow isn't found | You're not on a branch whose default-branch copy has it; dispatch reads the workflow from the default branch |
 | Workflow run is green but no build appears on EAS | `EXPO_TOKEN` secret is missing or expired — check the "Setup EAS" step's log |
 | `eas submit --latest` submits the wrong thing | A newer build exists; pass `--id <build-id>` from `build:list` |
