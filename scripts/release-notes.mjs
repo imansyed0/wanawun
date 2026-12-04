@@ -91,6 +91,20 @@ function readNotes() {
     if (!length) problems.push(`the "## ${name === 'play' ? 'Play' : 'TestFlight'}" section is empty`);
     if (length > LIMITS[name]) problems.push(`the ${name} notes are ${length} characters; the store allows ${LIMITS[name]}`);
   }
+  // App Store Connect rejects some characters in TestFlight's "What to Test"
+  // ("Text for whatsNew contains invalid characters"), but only after the build
+  // has landed, so check here, before anything is built. Known: the raised ʸ
+  // used in Kashmiri transliteration (U+02B8) was refused for build 23, while
+  // • ’ “ ” — … are accepted. Apple doesn't publish the list, so this refuses
+  // the classes that kind of character belongs to: modifier letters (ʸ ʼ ˈ),
+  // combining accents (write é, not e + ◌́), emoji, and private-use or control
+  // characters.
+  const unsupported = /[\p{Lm}\p{M}\p{Extended_Pictographic}\p{Co}]|[^\P{Cc}\n\r\t]/gu;
+  const bad = [...new Set(notes.testflight.match(unsupported) ?? [])];
+  if (bad.length) {
+    const shown = bad.map((c) => `'${c}' (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')})`).join(', ');
+    problems.push(`the TestFlight notes contain ${shown}, which App Store Connect refuses there: reword without ${bad.length > 1 ? 'them' : 'it'} (for a Kashmiri word, describe it, e.g. "the word for yellow")`);
+  }
   if (problems.length) fail(`release-notes/next.md: ${problems.join('; ')}`);
   return notes;
 }
