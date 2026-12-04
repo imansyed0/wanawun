@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/src/lib/supabase';
 import { nativeGoogleSignIn, nativeGoogleSignOut } from '@/src/lib/googleSignIn';
 import { nativeAppleSignIn } from '@/src/lib/appleSignIn';
@@ -12,6 +12,8 @@ export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  /** The user whose profile is loaded (or loading), to tell a sign-in from a refresh. */
+  const loadedUserId = useRef<string | null>(null);
 
   useEffect(() => {
     supabase.auth
@@ -19,6 +21,7 @@ export function useAuth() {
       .then(({ data: { session } }) => {
         setSession(session);
         if (session?.user) {
+          loadedUserId.current = session.user.id;
           setLoading(true);
           fetchProfile(session.user);
         } else {
@@ -40,10 +43,16 @@ export function useAuth() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session?.user) {
-        setLoading(true);
-        fetchProfile(session.user);
+        // A token refresh, or another tab syncing the same sign-in, is not a new
+        // sign-in: refresh the profile quietly. Flipping `loading` here made the
+        // tab bar unmount and come back on the Glossary, losing the user's place.
+        const sameUser = loadedUserId.current === session.user.id;
+        loadedUserId.current = session.user.id;
+        if (!sameUser) setLoading(true);
+        fetchProfile(session.user, { quiet: sameUser });
       }
       else {
+        loadedUserId.current = null;
         setProfile(null);
         setLoading(false);
       }
@@ -52,7 +61,7 @@ export function useAuth() {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function fetchProfile(user: User) {
+  async function fetchProfile(user: User, { quiet = false }: { quiet?: boolean } = {}) {
     try {
       const { data: existingProfile, error } = await supabase
         .from('profiles')
@@ -97,7 +106,8 @@ export function useAuth() {
       setProfile(insertedProfile);
     } catch (error) {
       console.error('Failed to load or create profile', error);
-      setProfile(null);
+      // A failed background refresh keeps the profile already shown.
+      if (!quiet) setProfile(null);
     } finally {
       setLoading(false);
     }
