@@ -1,11 +1,11 @@
 ---
 name: release-build
-description: Ship Wanwun — merge a branch to main, start EAS iOS/Android production builds, get them submitted to TestFlight and Play internal testing, and draft the release notes each store needs. Use when asked to release, cut a build, merge and build, push a new version to testers, check whether a finished build actually reached testers, or write release notes / "what's new" copy for a build.
+description: Ship Wanwun — merge a branch to main, start EAS iOS/Android production builds, get them submitted to TestFlight and Play internal + closed testing, and draft the release notes each store needs. Use when asked to release, cut a build, merge and build, push a new version to testers, check whether a finished build actually reached testers, or write release notes / "what's new" copy for a build.
 ---
 
 # Release build
 
-How a branch becomes a build in TestFlight and Play internal testing.
+How a branch becomes a build in TestFlight and Play internal and closed testing.
 
 A release is five steps, and the last two are the ones that get skipped:
 
@@ -196,6 +196,10 @@ does it through the Play and App Store Connect APIs, reading
 `release-notes/next.md`:
 
 - `## Play` → "What's new" on the Play internal release (500 characters).
+  The same step also releases the build on **closed testing** (`alpha`) with
+  the same notes, because EAS can only submit to one track. Every Android
+  build goes to both; Google reviews closed-testing releases, so those testers
+  get it hours later. The list is `PLAY_ALSO_TRACKS` in the script.
 - `## TestFlight` → "What to Test" on the TestFlight build (4000 characters).
 
 Update that file on the branch being released, before the build starts — the
