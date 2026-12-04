@@ -24,7 +24,6 @@ import { BorderRadius, Colors, FontFamily, FontSize, LineHeight, Spacing } from 
 import { useAuth } from '@/src/hooks/useAuth';
 import { playAudio, stopAudio, linkAudioToWord } from '@/src/services/audioService';
 import { addGlossaryWord, invalidateWordCache } from '@/src/services/wordService';
-import { submitBetaFeedback } from '@/src/services/betaFeedbackService';
 import { useQuickAddStore } from '@/src/stores/quickAddStore';
 import {
   buildRound,
@@ -113,7 +112,6 @@ export default function PracticeSessionScreen() {
   const [noListening, setNoListening] = useState(false);
   const [quitting, setQuitting] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [reported, setReported] = useState(false);
   const [addedKeys, setAddedKeys] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<ActivityResult | null>(null);
   const startedAt = useRef(Date.now());
@@ -193,7 +191,6 @@ export default function PracticeSessionScreen() {
   // Listening questions speak as they appear, as Duolingo's do.
   useEffect(() => {
     if (phase !== 'playing' || !question) return;
-    setReported(false);
     if (isListening(question)) play(audioOf(question));
     else void stopAudio().then(() => setPlaying(false));
   }, [phase, question, play]);
@@ -394,21 +391,6 @@ export default function PracticeSessionScreen() {
     [user?.id]
   );
 
-  const report = useCallback(async () => {
-    if (!question || reported) return;
-    const word = wordOf(question);
-    const what =
-      question.kind === 'dialogue'
-        ? `dialogue line "${question.answer}" (${question.chapterTitle}) ${question.audioUrl}`
-        : question.kind === 'match'
-          ? `match pairs: ${question.pairs.map((p) => `${p.kashmiri}=${p.english}`).join(', ')}`
-          : word
-            ? `"${word.kashmiri}" = "${word.english}" ${word.audioUrl ?? ''}`
-            : question.kind;
-    setReported(true);
-    submitBetaFeedback(`[Practice report] Something looks wrong with ${what}`).catch(() => setReported(false));
-  }, [question, reported]);
-
   // ---- Render -----------------------------------------------------------
   if (phase === 'loading') {
     return (
@@ -532,8 +514,8 @@ export default function PracticeSessionScreen() {
                   {word.kashmiri} — {word.english}
                 </Text>
               ) : null}
-              <View style={styles.feedbackLinks}>
-                {showAdd ? (
+              {showAdd ? (
+                <View style={styles.feedbackLinks}>
                   <Pressable
                     onPress={() => word && addWord(word).catch(() => {})}
                     disabled={addedKeys.has(word!.key)}
@@ -543,11 +525,8 @@ export default function PracticeSessionScreen() {
                       {addedKeys.has(word!.key) ? '✓ In your glossary' : '+ Add to glossary'}
                     </Text>
                   </Pressable>
-                ) : null}
-                <Pressable onPress={report} disabled={reported} accessibilityRole="button">
-                  <Text style={styles.feedbackLinkMuted}>{reported ? 'Reported, thank you' : 'Report a problem'}</Text>
-                </Pressable>
-              </View>
+                </View>
+              ) : null}
               <Button
                 title="Continue"
                 variant={isCorrect ? 'primary' : 'danger'}
@@ -909,7 +888,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   feedbackLink: { fontFamily: FontFamily.bodyBold, fontSize: FontSize.sm, color: Colors.primaryDark },
-  feedbackLinkMuted: { fontFamily: FontFamily.bodySemi, fontSize: FontSize.sm, color: Colors.textLight },
   bubble: {
     borderWidth: 2,
     borderColor: Colors.border,

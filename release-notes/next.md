@@ -13,9 +13,9 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• Practice: when you pick a Kashmiri answer, you now hear that word said aloud, so you can match the sound to the spelling.
+• Practice: a tidier answer panel. The small "Report a problem" link under each answer is gone, so it's just your result and Continue.
 
 ## TestFlight
 
 Thanks for the feedback. This build has a small change from it:
-• Start a practice round. On questions like "Which one is …?" where the answers are Kashmiri words, tap each answer. You should hear that word spoken as you pick it (for words that have a recording). Then check your answer as usual.
+• Start a practice round (any kind) and answer a question. The panel that slides up should show only your result (and "Add to glossary" where it applies) and the Continue button, with no "Report a problem" link. You can still send feedback with the app's feedback button or through TestFlight.
