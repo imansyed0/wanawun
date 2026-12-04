@@ -1,0 +1,55 @@
+name: Release notes
+
+# Copies release-notes/next.md onto a build that is already in the stores, for
+# when the automatic step after a build failed (e.g. a key wasn't set yet) or
+# the notes changed afterwards. Normal releases don't need this: the EAS Build
+# workflow does it by itself for production builds.
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Store
+        required: true
+        default: all
+        type: choice
+        options:
+          - android
+          - ios
+          - all
+      version:
+        description: Build number (iOS) or version code (Android). They can differ, so run once per store if they do
+        required: true
+        type: string
+
+jobs:
+  notes:
+    name: Set release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set release notes
+        env:
+          PLATFORM: ${{ github.event.inputs.platform }}
+          VERSION: ${{ github.event.inputs.version }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          if [ "$PLATFORM" = "all" ]; then PLATFORMS="android ios"; else PLATFORMS="$PLATFORM"; fi
+          status=0
+          for p in $PLATFORMS; do
+            node scripts/release-notes.mjs --platform "$p" --version "$VERSION" || status=1
+          done
+          exit $status

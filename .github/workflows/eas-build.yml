@@ -34,6 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      build_ids: ${{ steps.build.outputs.build_ids }}
+      profile: ${{ steps.build.outputs.profile }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,7 +56,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check release notes
+        if: ${{ (github.event.inputs.profile || 'preview') == 'production' }}
+        # Fails before anything is built if release-notes/next.md is empty or
+        # over a store's limit.
+        run: node scripts/release-notes.mjs --check
+
       - name: Run EAS build
+        id: build
         env:
           PLATFORM: ${{ github.event.inputs.platform || 'android' }}
           PROFILE: ${{ github.event.inputs.profile || 'preview' }}
@@ -90,5 +100,49 @@ jobs:
               --profile "$PROFILE" \
               --non-interactive \
               --no-wait \
-              $SUBMIT
+              --json \
+              $SUBMIT > "build-$p.json"
+            jq -r '.[] | "Started \(.platform) build \(.id)"' "build-$p.json"
           done
+
+          echo "build_ids=$(jq -r '.[].id' build-*.json | paste -sd ' ' -)" >> "$GITHUB_OUTPUT"
+          echo "profile=$PROFILE" >> "$GITHUB_OUTPUT"
+
+  release-notes:
+    name: Release notes
+    # A separate job, so the build job still finishes in about a minute. This
+    # one waits for each build to land in its store (up to ~40 minutes) and then
+    # copies release-notes/next.md onto it.
+    needs: build
+    if: ${{ needs.build.outputs.profile == 'production' && needs.build.outputs.build_ids != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Set release notes in Play and TestFlight
+        env:
+          EAS_CLI: eas
+          BUILD_IDS: ${{ needs.build.outputs.build_ids }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          ARGS=""
+          for id in $BUILD_IDS; do ARGS="$ARGS --build $id"; done
+          node scripts/release-notes.mjs $ARGS
