@@ -1,0 +1,26 @@
+name: Ship feedback batch
+
+# The hourly feedback automation opens one pull request per batch of tester
+# feedback, labelled feedback-batch, with before/after screenshots. Merging it
+# is the approval: this starts production builds for both platforms, which the
+# EAS Build workflow submits to TestFlight and Play internal testing.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  build:
+    if: ${{ github.event.pull_request.merged && contains(github.event.pull_request.labels.*.name, 'feedback-batch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start production builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run eas-build.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f platform=all -f profile=production
+          echo "Started production builds for iOS and Android from main after merging #${{ github.event.pull_request.number }}" >> "$GITHUB_STEP_SUMMARY"
