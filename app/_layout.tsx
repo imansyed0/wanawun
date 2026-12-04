@@ -115,6 +115,7 @@ function RootLayoutNav() {
         <Stack.Screen name="game/async/new" options={{ title: 'New Messenger Game', presentation: 'modal' }} />
         <Stack.Screen name="lessons/[courseId]/[lessonId]" options={{ title: 'Lesson' }} />
         <Stack.Screen name="lessons/[id]" options={{ title: 'Lesson', headerShown: false }} />
+        <Stack.Screen name="practice/[mode]" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>
       {/* WAN-40: always-present quick add to glossary. */}
       <QuickAddFab />

@@ -75,9 +75,9 @@ function TabsNav() {
       <Tabs.Screen
         name="play"
         options={{
-          title: 'Play',
+          title: 'Practice',
           tabBarIcon: ({ color }) => (
-            <SymbolView name={{ ios: 'gamecontroller.fill', android: 'sports_esports', web: 'sports_esports' }} tintColor={color} size={TAB_ICON_SIZE} />
+            <SymbolView name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} tintColor={color} size={TAB_ICON_SIZE} />
           ),
         }}
       />

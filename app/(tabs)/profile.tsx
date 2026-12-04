@@ -11,7 +11,8 @@ import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '@/src/const
 import { useAuth } from '@/src/hooks/useAuth';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
 import { TourGlow } from '@/src/components/tutorial/TourGlow';
-import { supabase } from '@/src/lib/supabase';
+import { StreakWeek } from '@/src/components/progress/StreakWeek';
+import { getProgress, useProgressStore, type ProgressSnapshot } from '@/src/services/progressService';
 import { getGlossaryWords } from '@/src/services/wordService';
 import { deleteAccount } from '@/src/services/accountService';
 import {
@@ -28,8 +29,10 @@ export default function ProfileScreen() {
   const router = useRouter();
   const tabBarHeight = useBottomTabBarHeight();
   const { user, profile, loading, signOut } = useAuth();
+  const progressVersion = useProgressStore((s) => s.version);
   const [wordCount, setWordCount] = useState(0);
-  const [gameCount, setGameCount] = useState(0);
+  // Streak, XP and achievements: the habit layer from the Practice tab.
+  const [progress, setProgress] = useState<ProgressSnapshot | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -80,38 +83,24 @@ export default function ProfileScreen() {
         if (!user?.id) {
           if (active) {
             setWordCount(0);
-            setGameCount(0);
+            setProgress(null);
           }
           return;
         }
 
         try {
-          const [
-            words,
-            syncGamesResult,
-            asyncGamesResult,
-          ] = await Promise.all([
+          const [words, snapshot] = await Promise.all([
             getGlossaryWords(user.id),
-            supabase
-              .from('sync_games')
-              .select('*', { count: 'exact', head: true })
-              .or(`player_a.eq.${user.id},player_b.eq.${user.id}`)
-              .not('player_b', 'is', null)
-              .neq('status', 'waiting'),
-            supabase
-              .from('async_games')
-              .select('*', { count: 'exact', head: true })
-              .or(`player_a.eq.${user.id},player_b.eq.${user.id}`),
+            getProgress(user.id),
           ]);
 
           if (!active) return;
 
           setWordCount(words.length);
-          setGameCount((syncGamesResult.count ?? 0) + (asyncGamesResult.count ?? 0));
+          setProgress(snapshot);
         } catch {
           if (active) {
             setWordCount(0);
-            setGameCount(0);
           }
         }
       }
@@ -124,7 +113,7 @@ export default function ProfileScreen() {
       return () => {
         active = false;
       };
-    }, [user?.id])
+    }, [user?.id, progressVersion])
   );
 
   if (loading) {
@@ -188,20 +177,67 @@ export default function ProfileScreen() {
 
         <ScreenHeaderDecoration variant="saffron" />
 
+        {/* Rating and Games played were cut: both counted games that don't
+            exist yet (Koshur Clash is still a fake door), so they always read
+            1000 and 0. */}
         <View style={styles.statsGrid}>
           <Card style={styles.statCard}>
-            <Text style={styles.statValue}>{profile?.elo_rating ?? 1000}</Text>
-            <Text style={styles.statLabel}>Rating</Text>
+            <Text style={[styles.statValue, { color: Colors.secondary }]}>
+              {'\u{1F525}'} {progress?.streak ?? 0}
+            </Text>
+            <Text style={styles.statLabel}>Day streak</Text>
           </Card>
           <Card style={styles.statCard}>
-            <Text style={styles.statValue}>{gameCount}</Text>
-            <Text style={styles.statLabel}>Games Played</Text>
+            <Text style={styles.statValue}>{progress?.totalXp ?? 0}</Text>
+            <Text style={styles.statLabel}>Total XP</Text>
           </Card>
           <Card style={styles.statCard}>
             <Text style={styles.statValue}>{wordCount}</Text>
-            <Text style={styles.statLabel}>Words Learned</Text>
+            <Text style={styles.statLabel}>Words kept</Text>
           </Card>
         </View>
+
+        {progress ? (
+          <Card style={styles.reminderCard}>
+            <View style={styles.reminderRow}>
+              <Text style={[styles.reminderTitle, { flex: 1 }]}>This week</Text>
+              <Text style={styles.reminderSubtitle}>Best streak: {progress.bestStreak}</Text>
+            </View>
+            <StreakWeek week={progress.week} size={26} />
+          </Card>
+        ) : null}
+
+        {progress ? (
+          <Card style={styles.reminderCard}>
+            <View style={styles.reminderRow}>
+              <Text style={[styles.reminderTitle, { flex: 1 }]}>Achievements</Text>
+              <Text style={styles.reminderSubtitle}>
+                {progress.achievements.filter((a) => a.earned).length} of {progress.achievements.length}
+              </Text>
+            </View>
+            {progress.achievements.map((a) => (
+              <View key={a.id} style={styles.achievement}>
+                <View style={[styles.achievementBadge, a.earned && styles.achievementBadgeEarned]}>
+                  <Text style={[styles.achievementStar, a.earned && styles.achievementStarEarned]}>{'★'}</Text>
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[styles.achievementTitle, !a.earned && styles.achievementTitleLocked]}>
+                    {a.title}
+                  </Text>
+                  <Text style={styles.reminderSubtitle}>{a.description}</Text>
+                  {!a.earned ? (
+                    <View style={styles.achievementTrack}>
+                      <View style={[styles.achievementFill, { width: `${Math.round((a.current / a.target) * 100)}%` }]} />
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.reminderSubtitle}>
+                  {a.earned ? '✓' : `${a.current}/${a.target}`}
+                </Text>
+              </View>
+            ))}
+          </Card>
+        ) : null}
 
         <Card style={styles.reminderCard}>
           <View style={styles.reminderRow}>
@@ -451,6 +487,47 @@ const styles = StyleSheet.create({
   },
   timePillTextSelected: {
     color: '#fff',
+  },
+  achievement: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  achievementBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.surfaceLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  achievementBadgeEarned: {
+    backgroundColor: Colors.secondary,
+  },
+  achievementStar: {
+    fontSize: 18,
+    color: Colors.textLight,
+  },
+  achievementStarEarned: {
+    color: '#fff',
+  },
+  achievementTitle: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bodyBold,
+    color: Colors.text,
+  },
+  achievementTitleLocked: {
+    color: Colors.textSecondary,
+  },
+  achievementTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.surfaceWarm,
+    overflow: 'hidden',
+  },
+  achievementFill: {
+    height: '100%',
+    backgroundColor: Colors.secondaryLight,
   },
   reminderNote: {
     fontSize: FontSize.sm,

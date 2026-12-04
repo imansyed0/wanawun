@@ -55,6 +55,7 @@ import {
   REVIEW_RATINGS,
   type ReviewRating,
 } from '@/src/lib/srs';
+import { noteActivity } from '@/src/services/progressService';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
 import { TourGlow } from '@/src/components/tutorial/TourGlow';
@@ -393,6 +394,8 @@ export default function FlashcardsScreen() {
       setRevealed(false);
       swipeX.setValue(0);
 
+      // Each review counts toward the streak, XP and quests.
+      noteActivity(user?.id, { type: 'review' });
       saveCardReview(user?.id, graded, current.word).catch((error) => {
         // The local cache already has it; the next load will retry the sync.
         console.error('Flashcard review sync failed:', error);

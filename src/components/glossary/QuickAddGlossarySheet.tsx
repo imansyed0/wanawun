@@ -17,6 +17,7 @@ import { Grandmother } from '@/src/components/onboarding/Grandmother';
 import { getBubble } from '@/src/components/tutorial/tutorialCopy';
 import { BorderRadius, Colors, FontFamily, FontSize, LineHeight, Spacing } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
+import { noteActivity } from '@/src/services/progressService';
 import {
   linkAudioToWord,
   playAudio,
@@ -230,6 +231,7 @@ export function QuickAddGlossarySheet() {
       invalidateWordCache();
       reset();
       useQuickAddStore.getState().wordAdded(savedWord, recordingFailed);
+      noteActivity(user?.id, { type: 'word' });
       if (lessonEntry) {
         useQuickAddStore
           .getState()

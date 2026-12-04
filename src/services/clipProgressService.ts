@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/src/lib/supabase';
 import { getCompletedLessonIds } from './lessonService';
 import { getPendingWordEntries } from './pendingGlossaryService';
+import { noteActivity } from './progressService';
 
 const STORAGE_KEY_PREFIX = 'listened_clips';
 const WORDS_KEY_PREFIX = 'lessons_with_words';
@@ -66,7 +67,7 @@ async function markClipListenedInCache(
   courseId: string,
   lessonId: string,
   clipFilename: string
-): Promise<void> {
+): Promise<boolean> {
   return queueCacheUpdate(async () => {
     const data = await getCachedAll(userId);
     const key = lessonKey(courseId, lessonId);
@@ -74,7 +75,9 @@ async function markClipListenedInCache(
     if (!clips.includes(clipFilename)) {
       data[key] = [...clips, clipFilename];
       await saveCachedAll(data, userId);
+      return true;
     }
+    return false;
   });
 }
 
@@ -104,7 +107,9 @@ export async function markClipListened(
   lessonId: string,
   clipFilename: string
 ): Promise<void> {
-  await markClipListenedInCache(userId, courseId, lessonId, clipFilename);
+  const firstListen = await markClipListenedInCache(userId, courseId, lessonId, clipFilename);
+  // A clip heard for the first time is study: streak, XP and quests.
+  if (firstListen) noteActivity(userId, { type: 'clip' });
 
   if (!userId) return;
 

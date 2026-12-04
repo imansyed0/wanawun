@@ -13,7 +13,7 @@ import { TourGlow } from '@/src/components/tutorial/TourGlow';
 // matches, the lobby and the messenger's bottom composer).
 // Welcome: nothing to add to before the questions are answered, and it
 // sat on top of their Continue button.
-const HIDDEN_SEGMENTS = new Set(['auth', 'welcome', 'game', '+not-found']);
+const HIDDEN_SEGMENTS = new Set(['auth', 'welcome', 'game', 'practice', '+not-found']);
 
 // The one game screen that isn't a match or the lobby, so the button stays.
 function isGameList(segments: string[]) {

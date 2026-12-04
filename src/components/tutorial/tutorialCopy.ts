@@ -156,9 +156,7 @@ export function getBubble(
       };
     case 'play':
       return {
-        text: signedIn
-          ? 'Koshur Clash is a quick word race against a cousin or friend. Fastest one wins.'
-          : 'Koshur Clash is a quick word race against a cousin or friend. Sign in for this one.',
+        text: 'Practice turns your words into a habit: short rounds, a native speaker to listen to, and three little quests a day. One round a day keeps your streak alive.',
         pose: 'cheer',
       };
     case 'profile':
