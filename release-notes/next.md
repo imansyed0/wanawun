@@ -13,13 +13,9 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• Practice tab: the practice buttons are now at the top, with your streak and daily quests below them.
-• Flashcards: the card no longer cuts off the answer on smaller screens, and the long explanation is gone.
-• Lessons: fixed odd ? boxes that showed up in some lesson pages.
+• Practice: when you pick a Kashmiri answer, you now hear that word said aloud, so you can match the sound to the spelling.
 
 ## TestFlight
 
-Thanks for the feedback. This build has small fixes from it:
-• Open the Practice tab. The practice buttons should be at the top, with your streak and daily quests under "Your progress".
-• Open Flashcards and reveal a few answers. The whole card should show every time: the word, the speaker button and the answer box, never cut off at the bottom. The card should also be bigger than before, and the explanation panel is gone.
-• Open a lesson such as "His, Hers & Colours" and look through the Lesson tab. There should be no more ? boxes in the words; you'll see a small raised y in places like lʸodur (yellow) instead.
+Thanks for the feedback. This build has a small change from it:
+• Start a practice round. On questions like "Which one is …?" where the answers are Kashmiri words, tap each answer. You should hear that word spoken as you pick it (for words that have a recording). Then check your answer as usual.

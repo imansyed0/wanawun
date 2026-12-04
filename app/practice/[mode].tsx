@@ -59,6 +59,11 @@ function audioOf(q: PracticeQuestion): string | null {
   return null;
 }
 
+/** The recording of an answer option, when the options are Kashmiri words. */
+function optionAudioOf(q: PracticeQuestion, index: number): string | null {
+  return q.kind === 'pick-kashmiri' ? (q.options[index]?.audioUrl ?? null) : null;
+}
+
 function correctIndex(q: PracticeQuestion): number {
   switch (q.kind) {
     case 'pick-kashmiri':
@@ -192,6 +197,15 @@ export default function PracticeSessionScreen() {
     if (isListening(question)) play(audioOf(question));
     else void stopAudio().then(() => setPlaying(false));
   }, [phase, question, play]);
+
+  // Picking a Kashmiri option says it aloud, so the learner hears each word.
+  const choose = useCallback(
+    (index: number) => {
+      setSelected(index);
+      if (question) play(optionAudioOf(question, index));
+    },
+    [question, play],
+  );
 
   // ---- Progress bar -----------------------------------------------------
   const progress = useRef(new Animated.Value(0)).current;
@@ -356,12 +370,12 @@ export default function PracticeSessionScreen() {
       }
       const n = Number(event.key);
       if (!answer && n >= 1 && question.kind !== 'match' && n <= question.options.length) {
-        setSelected(n - 1);
+        choose(n - 1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, question, answer, advance, check, quitting]);
+  }, [phase, question, answer, advance, check, choose, quitting]);
 
   // ---- Adding words -----------------------------------------------------
   const addWord = useCallback(
@@ -488,7 +502,7 @@ export default function PracticeSessionScreen() {
               selected={selected}
               answer={answer}
               playing={playing}
-              onSelect={(i) => !answer && setSelected(i)}
+              onSelect={(i) => !answer && choose(i)}
               onPlay={() => play(audioOf(question))}
               onMatched={(mistakes) => finishAnswer({ matchMistakes: mistakes })}
             />
