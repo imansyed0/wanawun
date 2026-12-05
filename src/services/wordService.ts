@@ -113,30 +113,35 @@ export async function addGlossaryWord(
     throw new Error('Both Kashmiri and English are required.');
   }
 
-  const { data: existingGlossaryRow, error: existingGlossaryError } = await supabase
-    .from('lesson_vocab')
-    .select('id, kashmiri, english, word_id, words:word_id(audio_url)')
-    .eq('user_id', userId)
-    .ilike('kashmiri', trimmedKashmiri)
-    .ilike('english', trimmedEnglish)
-    .limit(1)
-    .maybeSingle();
+  // Both lookups at once rather than one after the other: each is a network
+  // round trip, and adding a word felt slow to testers.
+  const [
+    { data: existingGlossaryRow, error: existingGlossaryError },
+    { data: existingWord, error: existingWordError },
+  ] = await Promise.all([
+    supabase
+      .from('lesson_vocab')
+      .select('id, kashmiri, english, word_id, words:word_id(audio_url)')
+      .eq('user_id', userId)
+      .ilike('kashmiri', trimmedKashmiri)
+      .ilike('english', trimmedEnglish)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('words')
+      .select('id, audio_url')
+      .ilike('kashmiri', trimmedKashmiri)
+      .ilike('english', trimmedEnglish)
+      // If the dictionary has duplicates, link to the one that has a recording.
+      .order('audio_url', { ascending: true, nullsFirst: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (existingGlossaryError) throw existingGlossaryError;
   if (existingGlossaryRow) {
     return mapGlossaryRowToWordEntry(existingGlossaryRow);
   }
-
-  const { data: existingWord, error: existingWordError } = await supabase
-    .from('words')
-    .select('id, audio_url')
-    .ilike('kashmiri', trimmedKashmiri)
-    .ilike('english', trimmedEnglish)
-    // If the dictionary has duplicates, link to the one that has a recording.
-    .order('audio_url', { ascending: true, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
-
   if (existingWordError) throw existingWordError;
 
   let wordId = existingWord?.id ?? null;

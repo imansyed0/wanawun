@@ -66,6 +66,15 @@ export function QuickAddGlossarySheet() {
     null
   );
 
+  // The glossary, fetched as soon as the sheet opens so the duplicate check on
+  // "Add" doesn't wait for a whole extra network round trip. Null on failure:
+  // a failed lookup never blocks adding.
+  const glossaryRef = useRef<Promise<WordEntry[] | null> | null>(null);
+  useEffect(() => {
+    if (!isOpen || authLoading) return;
+    glossaryRef.current = getGlossaryWords(user?.id).catch(() => null);
+  }, [isOpen, authLoading, user?.id]);
+
   // Opened from a tapped lesson word: start with that word filled in.
   useEffect(() => {
     if (!isOpen || !prefill) return;
@@ -187,7 +196,11 @@ export function QuickAddGlossarySheet() {
     setError('');
     const entryKey = `${trimmedKashmiri}::${trimmedEnglish}`;
     if (duplicateWarning?.key !== entryKey) {
-      const warning = await findDuplicateWarning(user?.id, trimmedKashmiri, trimmedEnglish);
+      const glossary =
+        (await glossaryRef.current) ?? (await getGlossaryWords(user?.id).catch(() => null));
+      const warning = glossary
+        ? findDuplicateWarning(glossary, trimmedKashmiri, trimmedEnglish)
+        : null;
       if (warning) {
         setDuplicateWarning({ key: entryKey, text: warning });
         setAdding(false);
@@ -248,6 +261,8 @@ export function QuickAddGlossarySheet() {
         if (dictionaryUrl) savedWord = { ...savedWord, audio_url: dictionaryUrl };
       }
       invalidateWordCache();
+      // The sheet can stay open for another word: refresh the duplicate list.
+      glossaryRef.current = getGlossaryWords(user?.id).catch(() => null);
       reset();
       useQuickAddStore.getState().wordAdded(savedWord, recordingFailed);
       noteActivity(user?.id, { type: 'word' });
@@ -429,20 +444,13 @@ export function QuickAddGlossarySheet() {
 
 /**
  * If the glossary already has this Kashmiri word, this English meaning, or
- * both, returns a short note saying so; otherwise null. A failed lookup never
- * blocks adding.
+ * both, returns a short note saying so; otherwise null.
  */
-async function findDuplicateWarning(
-  userId: string | undefined,
+function findDuplicateWarning(
+  words: WordEntry[],
   kashmiri: string,
   english: string
-): Promise<string | null> {
-  let words: WordEntry[];
-  try {
-    words = await getGlossaryWords(userId);
-  } catch {
-    return null;
-  }
+): string | null {
   const k = foldKashmiri(kashmiri);
   const e = english.trim().toLowerCase().replace(/\s+/g, ' ');
   const sameK = (w: WordEntry) => foldKashmiri(w.kashmiri) === k;
