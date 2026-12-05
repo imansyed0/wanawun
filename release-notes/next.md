@@ -13,13 +13,17 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• An under-the-hood update: Wanwun now runs on the newest version of the tools it's built with, ready for the latest Android and iPhone software. Nothing should look different. If anything feels off, tap the feedback button and let us know.
+• Adding a word to your glossary is quicker: Wanwun now waits on fewer steps before your word is saved.
+• An under-the-hood update: Wanwun now runs on the newest version of the tools it's built with, ready for the latest Android and iPhone software. If anything feels off, tap the feedback button and let us know.
 
 ## TestFlight
 
-This build is an under-the-hood update (Expo SDK 58, built with the iOS 27 SDK). Nothing should look different, so please tell us if anything does, or if something stops working. It needs iOS 16.4 or newer.
+Adding a word to your glossary should feel quicker: tap +, type a word and its meaning, and tap Add. It should save noticeably sooner, especially on mobile data. You should still see a heads-up if the word is already in your glossary.
+
+This build is also an under-the-hood update (Expo SDK 58, built with the iOS 27 SDK). Nothing else should look different, so please tell us if anything does, or if something stops working. It needs iOS 16.4 or newer.
 
 Things worth trying:
+• Add a few words to your glossary, including one you already have.
 • Sign out and back in with Apple, Google or email.
 • Glossary: record yourself saying a word, then play it back.
 • Lessons: open a lesson and play the audio. Leave partway through: Naani should ask before you go.
