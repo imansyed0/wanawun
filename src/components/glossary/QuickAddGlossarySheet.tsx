@@ -27,7 +27,11 @@ import {
   stopRecording,
   uploadRecording,
 } from '@/src/services/audioService';
-import { addGlossaryWord, invalidateWordCache } from '@/src/services/wordService';
+import {
+  addGlossaryWord,
+  getGlossaryWords,
+  invalidateWordCache,
+} from '@/src/services/wordService';
 import { attachDictionaryClip } from '@/src/services/dictionaryAudioLink';
 import { foldKashmiri } from '@/src/lib/dictionary';
 import { addLessonVocab, type LessonVocabEntry } from '@/src/services/lessonService';
@@ -49,6 +53,11 @@ export function QuickAddGlossarySheet() {
   const [english, setEnglish] = useState('');
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
+  // A gentle heads-up when the Kashmiri or English is already in the glossary.
+  // Duplicates are still allowed: tapping "Add anyway" for the same entry saves it.
+  const [duplicateWarning, setDuplicateWarning] = useState<{ key: string; text: string } | null>(
+    null
+  );
   const prefill = useQuickAddStore((s) => s.prefill);
 
   // The dictionary recording for a word tapped in a lesson, kept so it can be
@@ -154,6 +163,7 @@ export function QuickAddGlossarySheet() {
     setKashmiri('');
     setEnglish('');
     setError('');
+    setDuplicateWarning(null);
     setPrefillAudio(null);
     void discardRecording();
   };
@@ -175,6 +185,15 @@ export function QuickAddGlossarySheet() {
 
     setAdding(true);
     setError('');
+    const entryKey = `${trimmedKashmiri}::${trimmedEnglish}`;
+    if (duplicateWarning?.key !== entryKey) {
+      const warning = await findDuplicateWarning(user?.id, trimmedKashmiri, trimmedEnglish);
+      if (warning) {
+        setDuplicateWarning({ key: entryKey, text: warning });
+        setAdding(false);
+        return;
+      }
+    }
     try {
       // On a lesson screen the word is saved to that lesson (it still shows in
       // the glossary). Signed-out words live locally and sync in on sign-in.
@@ -247,7 +266,7 @@ export function QuickAddGlossarySheet() {
     } finally {
       setAdding(false);
     }
-  }, [english, kashmiri, prefillAudio, recordingUri, user?.id]);
+  }, [duplicateWarning, english, kashmiri, prefillAudio, recordingUri, user?.id]);
 
   const goToSignIn = () => {
     close();
@@ -257,6 +276,10 @@ export function QuickAddGlossarySheet() {
   const canSubmit =
     !!kashmiri.trim() && !!english.trim() && !adding && recordingState !== 'recording';
   const showSignedOutNote = !authLoading && !user;
+  const warningShown =
+    duplicateWarning && duplicateWarning.key === `${kashmiri.trim()}::${english.trim()}`
+      ? duplicateWarning.text
+      : null;
 
   return (
     <Modal visible={isOpen} transparent animationType="fade" onRequestClose={close}>
@@ -369,12 +392,19 @@ export function QuickAddGlossarySheet() {
                 }}
               />
               {recordingError ? <Text style={styles.error}>{recordingError}</Text> : null}
+              {warningShown ? (
+                <Text style={styles.duplicateWarning} accessibilityLiveRegion="polite">
+                  {warningShown}
+                </Text>
+              ) : null}
               <Pressable
                 style={[styles.addButton, !canSubmit && styles.addButtonDisabled]}
                 onPress={handleAdd}
                 disabled={!canSubmit}
               >
-                <Text style={styles.addButtonText}>{adding ? 'Adding...' : 'Add'}</Text>
+                <Text style={styles.addButtonText}>
+                  {adding ? 'Adding...' : warningShown ? 'Add anyway' : 'Add'}
+                </Text>
                 {/* Lights up once the word is filled in and Add can be tapped. */}
                 <TourGlow step="add-word" when={canSubmit} radius={BorderRadius.md} />
               </Pressable>
@@ -395,6 +425,40 @@ export function QuickAddGlossarySheet() {
       </KeyboardAvoidingView>
     </Modal>
   );
+}
+
+/**
+ * If the glossary already has this Kashmiri word, this English meaning, or
+ * both, returns a short note saying so; otherwise null. A failed lookup never
+ * blocks adding.
+ */
+async function findDuplicateWarning(
+  userId: string | undefined,
+  kashmiri: string,
+  english: string
+): Promise<string | null> {
+  let words: WordEntry[];
+  try {
+    words = await getGlossaryWords(userId);
+  } catch {
+    return null;
+  }
+  const k = foldKashmiri(kashmiri);
+  const e = english.trim().toLowerCase().replace(/\s+/g, ' ');
+  const sameK = (w: WordEntry) => foldKashmiri(w.kashmiri) === k;
+  const sameE = (w: WordEntry) => w.english.trim().toLowerCase().replace(/\s+/g, ' ') === e;
+
+  const both = words.find((w) => sameK(w) && sameE(w));
+  if (both) return `“${both.kashmiri}” (${both.english}) is already in your glossary.`;
+  const kashmiriMatch = words.find(sameK);
+  if (kashmiriMatch) {
+    return `You already have “${kashmiriMatch.kashmiri}” in your glossary, meaning “${kashmiriMatch.english}”.`;
+  }
+  const englishMatch = words.find(sameE);
+  if (englishMatch) {
+    return `You already have a word for “${englishMatch.english}”: “${englishMatch.kashmiri}”.`;
+  }
+  return null;
 }
 
 const styles = StyleSheet.create({
@@ -493,6 +557,17 @@ const styles = StyleSheet.create({
   error: {
     fontSize: FontSize.sm,
     color: Colors.wrong,
+  },
+  duplicateWarning: {
+    fontSize: FontSize.sm,
+    lineHeight: LineHeight.body(FontSize.sm),
+    color: Colors.text,
+    backgroundColor: '#FBF3E6',
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderColor: Colors.secondary,
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
   },
   signedOutNote: {
     fontSize: FontSize.xs,

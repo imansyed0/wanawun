@@ -487,6 +487,7 @@ export default function PracticeSessionScreen() {
               onSelect={(i) => !answer && choose(i)}
               onPlay={() => play(audioOf(question))}
               onMatched={(mistakes) => finishAnswer({ matchMistakes: mistakes })}
+              onSayWord={play}
             />
           </ScrollView>
 
@@ -593,14 +594,20 @@ interface QuestionBodyProps {
   onSelect: (index: number) => void;
   onPlay: () => void;
   onMatched: (mistakes: number) => void;
+  onSayWord: (url: string | null) => void;
 }
 
-function QuestionBody({ question, selected, answer, playing, onSelect, onPlay, onMatched }: QuestionBodyProps) {
+function QuestionBody({ question, selected, answer, playing, onSelect, onPlay, onMatched, onSayWord }: QuestionBodyProps) {
   if (question.kind === 'match') {
     return (
       <>
         <Text style={styles.prompt}>Match the pairs</Text>
-        <MatchPairs key={question.id} pairs={question.pairs} onDone={onMatched} />
+        <MatchPairs
+          key={question.id}
+          pairs={question.pairs}
+          onDone={onMatched}
+          onSayWord={(w) => onSayWord(w.audioUrl)}
+        />
       </>
     );
   }
@@ -626,7 +633,14 @@ function QuestionBody({ question, selected, answer, playing, onSelect, onPlay, o
             <Grandmother pose="kangri" size={70} />
             <View style={styles.speech}>
               {question.word.audioUrl ? <PlayButton playing={playing} onPress={onPlay} size={30} /> : null}
-              <Text style={styles.speechKashmiri}>{question.word.kashmiri}</Text>
+              {/* The word itself plays too, not only the button beside it. */}
+              <Text
+                style={styles.speechKashmiri}
+                onPress={question.word.audioUrl ? onPlay : undefined}
+                accessibilityRole={question.word.audioUrl ? 'button' : undefined}
+              >
+                {question.word.kashmiri}
+              </Text>
             </View>
           </View>
         </>

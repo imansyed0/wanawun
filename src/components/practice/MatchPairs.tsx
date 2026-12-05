@@ -7,6 +7,8 @@ interface MatchPairsProps {
   pairs: PracticeWord[];
   /** Called once every pair is matched, with how many wrong pairings were tried. */
   onDone: (mistakes: number) => void;
+  /** Tapping a Kashmiri tile says it aloud, as picking a Kashmiri option does elsewhere. */
+  onSayWord?: (word: PracticeWord) => void;
 }
 
 type Side = 'k' | 'e';
@@ -24,7 +26,7 @@ function shuffle<T>(items: T[]): T[] {
  * Tap a Kashmiri word, then its English (or the other way round). A right pair
  * greys out; a wrong pair shakes and flashes red.
  */
-export function MatchPairs({ pairs, onDone }: MatchPairsProps) {
+export function MatchPairs({ pairs, onDone, onSayWord }: MatchPairsProps) {
   const left = useMemo(() => shuffle(pairs), [pairs]);
   const right = useMemo(() => shuffle(pairs), [pairs]);
   const [selected, setSelected] = useState<{ side: Side; key: string } | null>(null);
@@ -42,6 +44,10 @@ export function MatchPairs({ pairs, onDone }: MatchPairsProps) {
 
   function choose(side: Side, key: string) {
     if (matched.has(key) || wrong) return;
+    if (side === 'k') {
+      const word = pairs.find((p) => p.key === key);
+      if (word) onSayWord?.(word);
+    }
     if (!selected || selected.side === side) {
       setSelected({ side, key });
       return;
