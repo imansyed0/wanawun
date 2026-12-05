@@ -12,10 +12,15 @@ import {
   Dimensions,
   PanResponder,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import * as Linking from 'expo-linking';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useFocusEffect, useNavigation, usePreventRemove } from '@react-navigation/native';
-import type { NavigationAction } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+  useRouter,
+} from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   createAudioPlayer,
@@ -73,6 +78,13 @@ import { useLessonCompletionStore } from '@/src/stores/lessonCompletionStore';
 // resizeMode="contain" ensures nothing is cropped when the cap kicks in.
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const MAX_IMAGE_HEIGHT = Math.round(SCREEN_HEIGHT * 0.55);
+
+// The navigation action a guarded exit was about to run; replayed once the
+// learner confirms they want to leave. Expo Router no longer re-exports React
+// Navigation's NavigationAction type, so take it from usePreventRemove.
+type PendingExitAction = Parameters<
+  NonNullable<Parameters<typeof usePreventRemove>[1]>
+>[0]['data']['action'];
 
 export default function LessonPlayerScreen() {
   const { courseId, lessonId } = useLocalSearchParams<{
@@ -142,12 +154,12 @@ export default function LessonPlayerScreen() {
   const [koulSection, setKoulSection] = useState<KoulSectionKey>('lesson');
   const [koulPickerOpen, setKoulPickerOpen] = useState(false);
   const [kachruVocabPlaying, setKachruVocabPlaying] = useState<string | null>(null);
-  const scrollViewRef = useRef<ScrollView | null>(null);
+  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
 
   // Playback follow-along: keep the playing clip's chip left-most in the clip
   // strip, and scroll the lesson content to the text/image being played.
   const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
-  const clipScrollRef = useRef<ScrollView | null>(null);
+  const clipScrollRef = useRef<ScrollViewInstance | null>(null);
   const clipChipXRef = useRef<Record<number, number>>({});
   const clipScrollWidthRef = useRef(0);
   const clipContentWidthRef = useRef(0);
@@ -221,7 +233,7 @@ export default function LessonPlayerScreen() {
   // choose. Not before any audio has played, not during the tour, and not when
   // signed out, where nothing can be saved.
   const tutorialActive = useTutorialStore((s) => s.active);
-  const [pendingExit, setPendingExit] = useState<NavigationAction | null>(null);
+  const [pendingExit, setPendingExit] = useState<PendingExitAction | null>(null);
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const guardExit =
     !!user?.id &&

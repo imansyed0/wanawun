@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/src/components/ui/Button';
@@ -217,7 +218,7 @@ export default function PracticeSessionScreen() {
   }, [completed, originalCount, progress]);
 
   // ---- Feedback footer slide -------------------------------------------
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   // The feedback panel covers the bottom of a tall question: lift the options
   // above it. Back to the top for the next question.
   useEffect(() => {
