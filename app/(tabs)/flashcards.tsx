@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { Card } from '@/src/components/ui/Card';
 import { Loader } from '@/src/components/ui/Loader';
 import { Button } from '@/src/components/ui/Button';
@@ -1359,7 +1359,7 @@ const styles = StyleSheet.create({
   // Laid over the hidden pills rather than beside them, so the two states are
   // exactly the same height.
   actionFooter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'center',
   },
   // No inset of its own: the deck area's gutter already lines the pills up

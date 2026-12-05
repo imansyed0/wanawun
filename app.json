@@ -7,11 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "wanawun",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F5F3EC"
-    },
     "ios": {
       "supportsTablet": true,
       "usesAppleSignIn": true,
@@ -40,6 +35,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F3EC"
+        }
+      ],
       "expo-audio",
       "expo-notifications",
       "expo-apple-authentication",

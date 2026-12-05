@@ -8,6 +8,12 @@ import { useAuth } from '@/src/hooks/useAuth';
 
 const TAB_ICON_SIZE = 26;
 
+// Open on Learn. Expo Router 58 takes the starting tab from here rather than
+// an initialRouteName prop on <Tabs>.
+export const unstable_settings = {
+  anchor: 'learn',
+};
+
 export default function TabLayout() {
   const { user, loading } = useAuth();
 
@@ -25,7 +31,6 @@ function TabsNav() {
 
   return (
     <Tabs
-      initialRouteName="learn"
       screenOptions={{
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.textLight,

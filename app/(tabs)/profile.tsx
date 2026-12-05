@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, Modal, ActivityIndicator, ScrollView, Switch, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { useFocusEffect } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/tabs';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';

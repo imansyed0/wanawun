@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     height: 56,
   },
   ring: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 28,
     backgroundColor: Colors.primary,
   },

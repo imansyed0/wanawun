@@ -411,7 +411,7 @@ function FabHighlight({ bottom }: { bottom: number }) {
 
 const styles = StyleSheet.create({
   introRoot: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: Colors.background,
   },
   introStage: {
@@ -609,13 +609,13 @@ const styles = StyleSheet.create({
     height: FAB_SIZE,
   },
   fabHalo: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: BorderRadius.full,
     backgroundColor: Colors.secondary,
   },
   // Sits a little outside the button so the ring reads around it, not on it.
   fabRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: -Spacing.sm,
     borderRadius: BorderRadius.full,
     borderWidth: 1.5,
