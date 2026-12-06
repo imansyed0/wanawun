@@ -46,6 +46,14 @@
       ],
       "expo-audio",
       "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Wanwun lets you attach a screenshot when you send feedback.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "expo-apple-authentication",
       [
         "@react-native-google-signin/google-signin",

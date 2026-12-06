@@ -49,10 +49,10 @@ function saveSeen(seen) {
 /** In-app feedback rows, via the Supabase CLI's linked project (read-only query). */
 function inAppFeedback(since) {
   const sql = `select f.id, f.created_at, f.feedback, f.platform, f.app_version,
-      to_jsonb(f)->>'app_build' as app_build, u.email
+      to_jsonb(f)->>'app_build' as app_build, to_jsonb(f)->>'screenshot_path' as screenshot_path, u.email
     from public.beta_feedback f left join auth.users u on u.id = f.user_id
     where f.created_at >= '${since.toISOString()}' order by f.created_at desc`;
-  const out = execFileSync('supabase', ['db', 'query', '--linked', sql], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const out = execFileSync('supabase', ['db', 'query', '--linked', '--output-format', 'json', sql], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const rows = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)).rows ?? [];
   return rows
     .filter((r) => !ROBOT_EMAILS.includes(r.email))
@@ -67,7 +67,31 @@ function inAppFeedback(since) {
       platform: r.platform,
       build: r.app_build ? `build ${r.app_build}` : r.app_version ? `version ${r.app_version}` : '',
       screenshots: [],
+      screenshotPath: r.screenshot_path ?? null,
     }));
+}
+
+// In-app screenshots sit in a private bucket (migration 013). Download each once
+// into ~/.wanwun-feedback/screenshots/ (outside the repo) and list the local path.
+function downloadInAppScreenshots(entries) {
+  const dir = join(stateDir, 'screenshots');
+  for (const e of entries) {
+    if (!e.screenshotPath) continue;
+    const local = join(dir, e.screenshotPath);
+    if (!existsSync(local)) {
+      mkdirSync(dir, { recursive: true });
+      try {
+        execFileSync('supabase', ['storage', 'cp', '--linked', '--experimental', `ss:///beta-feedback-screenshots/${e.screenshotPath}`, local], {
+          cwd: root,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      } catch {
+        e.screenshots.push(`(couldn't download beta-feedback-screenshots/${e.screenshotPath})`);
+        continue;
+      }
+    }
+    e.screenshots.push(local);
+  }
 }
 
 function credentials() {
@@ -165,6 +189,9 @@ async function main() {
     const seen = loadSeen();
     entries = entries.filter((e) => !seen.has(e.id));
   }
+
+  downloadInAppScreenshots(entries);
+  for (const e of entries) delete e.screenshotPath;
 
   if (asJson) {
     console.log(JSON.stringify(entries, null, 2));
