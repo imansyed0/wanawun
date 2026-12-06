@@ -8,7 +8,7 @@ import { Card } from '@/src/components/ui/Card';
 import { ScreenHeaderDecoration } from '@/src/components/ui/KashmiriPattern';
 import { Colors, FontFamily, FontSize, LineHeight, Spacing, BorderRadius } from '@/src/constants/theme';
 import { allCourses, recommendedCourseId, type Course } from '@/src/data/courses';
-import { getStartedLessonIds } from '@/src/services/clipProgressService';
+import { getStartedLessonIdsByCourse } from '@/src/services/clipProgressService';
 import { getLearnerLevel, LEVEL_LABELS } from '@/src/services/starterGlossaryService';
 import { useAuth } from '@/src/hooks/useAuth';
 import { Loader } from '@/src/components/ui/Loader';
@@ -84,16 +84,14 @@ export default function LessonsScreen() {
           // No recommendation rather than no list.
         }
 
-        const counted = await Promise.all(
-          allCourses.map(async (course) => {
-            try {
-              const ids = await getStartedLessonIds(user?.id, course.id, course.lessons);
-              return [course.id, courseProgress(course, ids)] as const;
-            } catch {
-              // Leave this course without a count rather than blocking the list.
-              return [course.id, { done: 0, upNext: null }] as const;
-            }
-          })
+        let started: Record<string, string[]> = {};
+        try {
+          started = await getStartedLessonIdsByCourse(user?.id, allCourses);
+        } catch {
+          // Courses without a count rather than blocking the list.
+        }
+        const counted = allCourses.map(
+          (course) => [course.id, courseProgress(course, started[course.id] ?? [])] as const
         );
         if (cancelled) return;
         setCourseState({ startHereId, progress: Object.fromEntries(counted) });

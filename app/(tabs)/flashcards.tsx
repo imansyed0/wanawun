@@ -187,7 +187,8 @@ export default function FlashcardsScreen() {
   const loadCards = useCallback(async () => {
     setLoading(true);
     try {
-      const words = await getGlossaryWords(user?.id);
+      // The glossary and the saved review state load side by side.
+      const words = getGlossaryWords(user?.id);
       const now = Date.now();
       const [items, savedFolders, savedLimit, savedDone] = await Promise.all([
         loadDeck(user?.id, words, now),
