@@ -55,6 +55,12 @@ const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 // --- browser ---------------------------------------------------------------
 
 function chromeBinary() {
+  if (process.platform === 'linux') {
+    // Claude Code cloud sessions ship Chrome for Testing at the first path.
+    const found = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((p) => existsSync(p));
+    if (found) return found;
+    throw new Error('No Chrome found. Looked for google-chrome and chromium in /usr/bin');
+  }
   const base = path.join(os.homedir(), 'Library/Caches/ms-playwright');
   if (existsSync(base)) {
     const shell = readdirSync(base).find((d) => d.startsWith('chromium_headless_shell-'));
@@ -85,6 +91,8 @@ async function launch() {
     '--window-size=430,900',
     `--user-data-dir=${path.join(os.tmpdir(), 'wanwun-driver-profile')}`,
     ...(HEADFUL ? [] : ['--headless=new']),
+    // Chrome refuses to start as root (cloud sessions) with its sandbox on.
+    ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   proc.stderr.on('data', () => {});

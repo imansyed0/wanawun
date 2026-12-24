@@ -28,7 +28,11 @@ If that prints nothing:
 npx --yes playwright install chromium
 ```
 
-`.env` must exist with the Supabase keys (it is gitignored):
+On Linux, including Claude Code cloud sessions, the driver uses the Chrome or
+Chromium in `/usr/bin` instead.
+
+`.env` must exist with the Supabase keys (it is gitignored). In a cloud session,
+set the same names as environment variables on the cloud environment instead:
 
 ```
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
@@ -40,6 +44,9 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 ```bash
 npm install
 ```
+
+Cloud sessions do this on their own: `scripts/cloud-setup.sh` runs `npm ci` from
+the SessionStart hook in `.claude/settings.json`.
 
 ## Run (agent path)
 
