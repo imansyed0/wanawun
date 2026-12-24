@@ -15,6 +15,7 @@ you want, and Claude picks the right one.
 | "Send this for review" / "Open a PR" | Claude saves the work, writes a readable summary, and links it on the Linear ticket. It asks you first | `open-a-pr` |
 | "Get this onto phones" / "Make a TestFlight build" | Claude starts the iPhone and Android builds and tells you when testers will get them | `build-for-phones` |
 | "Make a ticket for…" | Claude turns a rough idea into a tidy Linear ticket | `make-a-ticket` |
+| "Make a marketing plan" / "Is this post any good?" | Claude fills in a one-page plan for finding and keeping learners, or checks one idea against it. Drafts only: nothing is posted or sent | `one-page-marketing` (by [Wondel.ai](https://github.com/wondelai/skills)) |
 
 Specialist skills the others lean on: `run-wanawun` (driving the app),
 `screen-sizes` (checking layouts on many phones), `release-build` (the full
