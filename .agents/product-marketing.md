@@ -1,6 +1,6 @@
 # Product Marketing Context
 
-**Document version:** v21 (one-liner, "What it does" and audience agreed with Iman; the rest is auto-drafted and not yet reviewed)
+**Document version:** v22 (one-liner, "What it does" and audience agreed with Iman; the rest is auto-drafted and not yet reviewed)
 
 **Last updated:** 2026-12-24
 
@@ -298,6 +298,40 @@ There are two voices. Don't put Naani's words in Wanwun's mouth.
 - "No trackers", "no tracking" or "no analytics": PostHog analytics is planned (WAN-27)
 - Political framing, or assuming the reader's religion or community: the app is for everyone
 
+## Marketing Rules
+
+*These apply to every plan, post, email and ad, whichever skill or tool helps write it.*
+
+**Translate business advice for a free app:**
+
+| Marketing books say | For Wanwun |
+|---|---|
+| Lead | Someone who gave us their email |
+| First purchase | First real study: a clip finished, a word saved or a practice round done |
+| Price, the main risk | Time, effort, embarrassment, handing over an email |
+| Lifetime value | How long someone keeps learning, plus what they give back (feedback, recordings, referrals) |
+| Return on ad spend | Cost, in money *and hours*, per person still learning four weeks later |
+
+If Wanwun ever charges, revisit this table.
+
+**Limits:**
+
+- **Drafts only.** Never publish, post, email anyone or spend money without a clear yes to that exact thing.
+- **Mark guesses as guesses.** Never invent testimonials, quotes, learner numbers, scarcity or countdowns.
+- **Only claim what's true today.** If a comparison names a competitor, check it that day.
+- **Never shame anyone** for not speaking Kashmiri, or suggest they or their parents failed.
+- **Keep politics out.** The audience spans communities with painful, differing histories.
+- **Emails must match what people signed up for**, and every mailing needs a way out:
+  - Homepage sign-ups were told only that we'd say when Wanwun launches
+  - Beta sign-ups (`/join`) agreed to be contacted about the app
+  - App account emails were given for the account, not a newsletter
+- **New analytics or tracking changes our promises** in the privacy policy and store listings. Raise it as a decision.
+- **Don't copy passages from marketing books**, or quote their statistics in public.
+
+**Keep a plan small:** one page, and at most three actions for the next 30 days. Give each a person, a date and a number that shows whether it worked.
+
+**Fix before comparing channels:** we can't tell where sign-ups come from. Every `/join` sign-up is recorded as `koshur-gathering`, and the homepage form records no source.
+
 ## Proof Points
 
 **Metrics (from the code and data):**
@@ -370,6 +404,7 @@ None found. Skip until there is a reason to run them.
 
 *Newest first. One line per revision: what changed and why.*
 
+- v22 (2026-12-24) — Added "Marketing Rules": how to adapt business advice to a free app, limits on claims and emails, and the sign-up source problem.
 - v21 (2026-12-24) — Added launch targets from Iman (App Store December, Google Play January) and logged the TestFlight question as undecided.
 - v20 (2026-12-24) — Closed the open question on Naani's "Salaam": Iman is happy with it.
 - v19 (2026-12-24) — Changed value 5 to "No ads, and we never sell your data" because Iman confirmed PostHog analytics is going ahead (WAN-27).
