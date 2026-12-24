@@ -67,6 +67,10 @@ If everything works, offer the next step: [open-a-pr](../open-a-pr/SKILL.md).
 
 ## Guardrails
 
-Testing must not touch real data. Don't write to the live Supabase database,
-run migrations or upload to storage to test something. Ask first and explain
-the impact if it truly can't be avoided.
+Testing must not touch real testers' data. Don't write to the live Supabase
+database directly, run migrations or upload to storage to test something. Ask
+first and explain the impact if it truly can't be avoided.
+
+Using the app as the **test account** is fine and needs no asking: add words,
+rate flashcards, change settings, finish lessons, whatever the change needs to
+be seen working. Its state can be changed freely.

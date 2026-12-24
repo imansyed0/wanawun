@@ -28,7 +28,11 @@ If that prints nothing:
 npx --yes playwright install chromium
 ```
 
-`.env` must exist with the Supabase keys (it is gitignored):
+On Linux, including Claude Code cloud sessions, the driver uses the Chrome or
+Chromium in `/usr/bin` instead.
+
+`.env` must exist with the Supabase keys (it is gitignored). In a cloud session,
+set the same names as environment variables on the cloud environment instead:
 
 ```
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
@@ -40,6 +44,9 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 ```bash
 npm install
 ```
+
+Cloud sessions do this on their own: `scripts/cloud-setup.sh` runs `npm ci` from
+the SessionStart hook in `.claude/settings.json`.
 
 ## Run (agent path)
 
@@ -97,7 +104,9 @@ WANWUN_EMAIL=you@example.com WANWUN_PASSWORD='…' \
   node .claude/skills/run-wanawun/driver.mjs goto /learn shot glossary.png text
 ```
 
-Put those in `.env` to avoid repeating them. Never commit them.
+Put those in `.env` to avoid repeating them, or in the cloud environment's
+variables for cloud sessions. Never commit them. The older spelling,
+`WANAWUN_EMAIL` / `WANAWUN_PASSWORD`, works too; if both are set, `WANWUN_*` wins.
 
 ## Run (human path)
 
@@ -161,7 +170,7 @@ npx tsc --noEmit
 |---|---|
 | `No Chromium found` | `npx --yes playwright install chromium` |
 | `Chromium did not expose a debugging port` | A stale profile lock: `rm -rf $TMPDIR/wanwun-driver-profile` |
-| `Sign-in failed: HTTP 400` | Wrong `WANWUN_EMAIL` / `WANWUN_PASSWORD`, or the account never confirmed its email |
+| `Sign-in failed: HTTP 400` | Wrong `WANWUN_EMAIL` / `WANWUN_PASSWORD` (or the `WANAWUN_*` spelling), or the account never confirmed its email |
 | Driver stops on `/welcome` | No credentials set — that's the signed-out path, not a failure |
 | `tap: nothing on screen matching X` | The label is off-screen or on another mounted screen; run `text` first to see what's actually visible |
 | Screenshot is blank | Metro was still bundling; re-run, or raise the waits in the driver |

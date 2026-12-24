@@ -33,9 +33,11 @@ never finish loading in a background page). Bring the pane to the front.
 
 ## 3. Sign in
 
-Every screen except Welcome needs an account. Use the **test account** from
-`.env` (`WANWUN_EMAIL` / `WANWUN_PASSWORD`), never the person's own login. If
-those aren't set, say so plainly and ask for test credentials. Don't guess.
+Every screen except Welcome needs an account. Use the **test account**,
+never the person's own login. Its details are in `.env`, or in the environment
+variables in a cloud session, as `WANWUN_EMAIL` / `WANWUN_PASSWORD` or
+`WANAWUN_EMAIL` / `WANAWUN_PASSWORD`. Either spelling works. If neither pair is
+set, say so plainly and ask for test credentials. Don't guess.
 
 ## 4. Open the screen and take screenshots
 
@@ -63,7 +65,7 @@ screen in one or two sentences.
 
 ## Don'ts
 
-- Don't add words, rate flashcards or change settings on the account just to
-  show something, unless the person asks. That's real data.
+- Adding words, rating flashcards or changing settings on the **test account**
+  to show something is fine. Never do it on anyone else's account.
 - Don't leave the browser at a forced size when you're done (`resize_window`
   preset `desktop`).

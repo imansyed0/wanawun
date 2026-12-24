@@ -26,9 +26,12 @@ recordings).
 These hold in every skill. If Claude is about to do one of them, it stops,
 explains what will happen and what it affects, and waits for a clear "yes".
 
-- **Never write to the live database.** No changes to Supabase data, no
-  database migrations, no uploads to storage. Testers' accounts and progress
-  live there.
+- **Never write to the live database directly.** No hand-edited Supabase
+  data, no database migrations, no uploads to storage, and never touch other
+  people's accounts. Testers' accounts and progress live there.
+  Using the app signed in as the **test account** is fine, though: adding
+  words, rating flashcards, changing settings or finishing lessons on it is
+  how changes get tested, and needs no "yes".
 - **Never merge a PR, push to `main`, or delete anything** (files, branches,
   tickets, data) without your explicit go-ahead.
 - **One ticket per PR.** Small changes are easy to review and easy to undo.
@@ -42,7 +45,9 @@ explains what will happen and what it affects, and waits for a clear "yes".
 - The **GitHub** CLI signed in (`gh auth status`) for PRs.
 - A file called `.env` in the repository with the Supabase keys, plus
   `WANWUN_EMAIL` and `WANWUN_PASSWORD` for a **test account**, so Claude can sign
-  in to the app preview. Never use your personal password here.
+  in to the app preview. (The spelling `WANAWUN_EMAIL` / `WANAWUN_PASSWORD` works
+  too. In a cloud session, these are environment variables instead of `.env`.)
+  Never use your personal password here.
 
 ## If you get stuck
 
