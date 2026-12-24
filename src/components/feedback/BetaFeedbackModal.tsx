@@ -1,5 +1,7 @@
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -20,7 +22,11 @@ import {
   LineHeight,
   Spacing,
 } from '@/src/constants/theme';
-import { MAX_BETA_FEEDBACK_LENGTH, submitBetaFeedback } from '@/src/services/betaFeedbackService';
+import {
+  type FeedbackScreenshot,
+  MAX_BETA_FEEDBACK_LENGTH,
+  submitBetaFeedback,
+} from '@/src/services/betaFeedbackService';
 
 interface BetaFeedbackModalProps {
   visible: boolean;
@@ -32,7 +38,8 @@ interface BetaFeedbackModalProps {
  * Supabase. iOS testers are on TestFlight, which also turns any screenshot
  * into a message to us, so they get a one-line tip about that as well. It's
  * an extra, not the only way: some things are easier to type than to show.
- * Android and web are never told to screenshot, because nothing would catch it.
+ * Android and web have no TestFlight, so they get an "Attach a screenshot"
+ * button instead, which uploads the picked image with the feedback.
  *
  * TEMPORARY (beta only): delete this file when the beta ends.
  */
@@ -42,17 +49,21 @@ export function BetaFeedbackModal({ visible, onClose }: BetaFeedbackModalProps) 
 
 // TestFlight's screenshot feedback only exists in the iOS beta build.
 const SHOW_SCREENSHOT_TIP = Platform.OS === 'ios';
+// Everywhere else, testers can attach an image from their photos instead.
+const SHOW_ATTACH = !SHOW_SCREENSHOT_TIP;
 
 function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
   const [feedback, setFeedback] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [screenshot, setScreenshot] = useState<FeedbackScreenshot | null>(null);
 
   // Start fresh each time the popout opens.
   useEffect(() => {
     if (visible) {
       setFeedback('');
+      setScreenshot(null);
       setSending(false);
       setSent(false);
       setError(null);
@@ -66,7 +77,7 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
     setSending(true);
     setError(null);
     try {
-      await submitBetaFeedback(feedback);
+      await submitBetaFeedback(feedback, screenshot);
       setSent(true);
     } catch (e) {
       // The text stays in state, so tapping send again resends it as typed.
@@ -74,6 +85,23 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
       setError("That didn't send. Your words are still here, so try again.");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handlePickScreenshot() {
+    setError(null);
+    try {
+      // Android 13+ opens the system photo picker, which needs no permission.
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      setScreenshot({ uri: asset.uri, mimeType: asset.mimeType });
+    } catch (e) {
+      console.warn('Failed to pick a screenshot', e);
+      setError("Couldn't open your photos. You can still send your words.");
     }
   }
 
@@ -131,6 +159,36 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
                     editable={!sending}
                     accessibilityLabel="Your feedback"
                   />
+                  {SHOW_ATTACH ? (
+                    screenshot ? (
+                      <View style={styles.attached}>
+                        <Image
+                          source={{ uri: screenshot.uri }}
+                          style={styles.thumb}
+                          resizeMode="cover"
+                          accessibilityLabel="Attached screenshot"
+                        />
+                        <Text style={styles.attachedText}>Screenshot attached</Text>
+                        <Pressable
+                          onPress={() => setScreenshot(null)}
+                          disabled={sending}
+                          accessibilityRole="button"
+                          accessibilityLabel="Remove screenshot"
+                          hitSlop={8}
+                        >
+                          <Text style={styles.removeText}>Remove</Text>
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <Button
+                        title="Attach a screenshot"
+                        variant="outline"
+                        size="sm"
+                        onPress={handlePickScreenshot}
+                        disabled={sending}
+                      />
+                    )
+                  ) : null}
                   {error ? <Text style={styles.error}>{error}</Text> : null}
                   <Button
                     title={sending ? 'Sending…' : 'Send'}
@@ -238,6 +296,32 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
+  },
+  attached: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.xs,
+    backgroundColor: Colors.surfaceLight,
+    borderRadius: BorderRadius.md,
+  },
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.border,
+  },
+  attachedText: {
+    flex: 1,
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bodySemi,
+    color: Colors.text,
+  },
+  removeText: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bodySemi,
+    color: Colors.primary,
+    paddingHorizontal: Spacing.sm,
   },
   error: {
     fontSize: FontSize.sm,
