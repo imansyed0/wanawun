@@ -1,0 +1,263 @@
+# Wanwun — App Store Connect listing
+
+Ready to paste into App Store Connect. Apple's limits are noted; every field
+here is inside its limit. The Google Play equivalent lives in
+`store/play/listing.md` — the two say the same things in different shapes, so
+edit both when the app changes.
+
+App: **Wanwun** · Bundle `org.koshur.wanawun` · Version `1.0.0`
+
+---
+
+## 1. App Information
+
+| Field | Value |
+|---|---|
+| Name (limit 30) | `Wanwun: Learn Kashmiri` |
+| Subtitle (limit 30) | `Koshur audio, word by word` |
+| Primary category | Education |
+| Secondary category | Reference |
+| Age rating | 4+ |
+| Support URL | `https://wanwun.org/support.html` |
+| Marketing URL | `https://wanwun.org` |
+| Privacy Policy URL | `https://wanwun.org/privacy.html` |
+| Copyright | `2026 Wanwun` |
+
+Name alternates, if the first is taken:
+
+```
+Wanwun — Learn Koshur
+Wanwun: Kashmiri Lessons
+```
+
+Subtitle alternates:
+
+```
+Learn Koshur, the Kashmiri
+Kashmiri lessons and words
+```
+
+---
+
+## 2. Promotional text (limit 170 — editable without a new build)
+
+```
+Grew up hearing Kashmiri but answering in English? Learn it with Naani: classic audio courses, native recordings, and practice rounds that take about three minutes.
+```
+
+---
+
+## 3. Description (limit 4000)
+
+```
+Maybe you grew up hearing Kashmiri at home and answered back in English. Maybe you are starting from nothing. Either way, Wanwun helps you understand it, and say it back.
+
+Wanwun is a quiet, patient place to learn Kashmiri — Koshur, the language of the valley. It gives you real Kashmiri audio, a glossary you can hear and speak back to, and short practice rounds built from your own words.
+
+
+NAANI SHOWS YOU AROUND
+
+The first time you open the app, Naani greets you, asks how much Koshur you already have and how many minutes a day you can give, then walks you through the app herself. You can replay her tour any time from your profile.
+
+
+AUDIO LESSONS FROM THE CLASSIC COURSES
+
+Four full courses, sourced from koshur.org and cut into clips short enough to finish on a walk:
+
+• Introduction to Spoken Kashmiri — Prof. Braj B. Kachru. 50 chapters of functional conversations, narratives and poems.
+• Spoken Kashmiri: A Language Course — Omkar N. Koul.
+• Audio Cassette Course in Kashmiri — CIIL (Central Institute of Indian Languages). 41 programmes on pronunciation, vocabulary and grammar.
+• Let's Learn Kashmiri — Koshur.org. 34 chapters of vocabulary, grammar, conversation and poetry.
+
+The app remembers which clips you have finished.
+
+
+A GLOSSARY YOU BUILD
+
+Tap a Kashmiri word inside a lesson to add it to your glossary. Around 1,900 dictionary recordings sit behind the app, so you can hear many of your words spoken. Naani starts you off with a set chosen for your level, and the + button adds your own.
+
+
+PRACTICE IN A FEW MINUTES
+
+Quick practice mixes your glossary words into a round of about three minutes. Listening trains your ear, Conversations uses lines from real dialogues, and Mistakes brings back the ones you missed.
+
+
+A REASON TO COME BACK TOMORROW
+
+Keep a daily streak, earn XP, finish three small quests a day and collect badges. If you would like a nudge, Naani can remind you at a time you choose.
+
+
+SAY IT OUT LOUD
+
+Record yourself saying a word, then play it back against the native audio. Your recordings are saved to your account, so you can listen again later.
+
+
+FLASHCARDS THAT KNOW WHEN TO ASK
+
+Spaced repetition in both directions, Kashmiri to English and English to Kashmiri. A word you keep missing comes back sooner, and a word you know gets out of your way.
+
+
+YOUR WORDS FOLLOW YOU
+
+Sign in with email, Apple or Google, and your glossary, recordings and review schedule follow you to any device. An account is required, because all of that is saved to it.
+
+
+WHY "WANWUN"
+
+Wanwun is the song Kashmiri women sing at weddings — voices carrying something forward together. That is the idea.
+
+
+Wanwun is free. There are no ads, no trackers and nothing to buy.
+
+If something breaks or a translation is wrong, write to hello@wanwun.org — a real person reads it.
+
+hello@wanwun.org · https://wanwun.org
+```
+
+### Shorter description, if you want the first three lines to carry more
+
+Apple shows roughly the first three lines before "more". If you prefer a
+tighter opening, swap the first two paragraphs for:
+
+```
+Learn the Kashmiri you grew up hearing. Four classic audio courses, a glossary with native recordings you can speak back to, and practice rounds that take about three minutes.
+```
+
+---
+
+## 4. Keywords (limit 100 characters, comma-separated, no spaces after commas)
+
+```
+kashmir,language,vocabulary,flashcards,pronunciation,speaking,heritage,lessons,phrases,beginner
+```
+
+95 characters. Do not repeat words already in the app name or subtitle
+(Wanwun, Learn, Kashmiri, Koshur, audio, word) — Apple indexes those already,
+so repeating them wastes the field.
+
+Alternate set, if you would rather chase heritage-speaker searches:
+
+```
+kashmir,mother tongue,heritage,south asia,dialect,phrases,listening,accent,vocabulary
+```
+
+---
+
+## 5. What's New (limit 4000) — for version 1.0.0
+
+```
+First public release of Wanwun.
+
+• Lessons: four classic Kashmiri audio courses, clip by clip
+• Glossary: tap a word in a lesson to save it, or add your own
+• Practice: quick rounds from your glossary, plus Listening, Conversations and Mistakes
+• Streaks, XP, daily quests and badges
+• Flashcards: spaced repetition, both ways
+• Record yourself and compare with native audio
+• Naani's guided tour when you first open the app
+
+Tell us what breaks: hello@wanwun.org
+```
+
+---
+
+## 6. App Review Information
+
+| Field | Value |
+|---|---|
+| Sign-in required | Yes |
+| Demo account | *(a real account you keep alive — email confirmed, password unchanged)* |
+| Contact | Your name, phone, `hello@wanwun.org` |
+
+Notes for the reviewer:
+
+```
+Every screen except the welcome and sign-in screens requires an account.
+
+1. Launch the app and tap "I already have an account".
+2. Sign in with the demo email and password above.
+3. Naani's introductory tour starts automatically — tap through it or tap Skip.
+4. All five tabs (Glossary, Lessons, Practice, Flashcards, Profile) are then reachable.
+
+Sign in with Apple and Google Sign-In are also offered but are not needed to review the app.
+
+The app records audio only when you tap the record button on a glossary word,
+so you can compare your pronunciation with the native recording. Recordings are
+saved to the user's account.
+
+Lesson audio and text come from koshur.org's public Kashmiri language courses.
+```
+
+---
+
+## 7. App Privacy (nutrition labels)
+
+Drawn from `site/privacy.html`. Nothing is used for tracking and nothing is
+used for advertising, so every item below is "Not used to track you" and
+linked to the user's identity for app functionality only.
+
+| Data type | Collected | Linked to identity | Used for tracking | Purpose |
+|---|---|---|---|---|
+| Contact Info → Name | Yes | Yes | No | App Functionality |
+| Contact Info → Email Address | Yes | Yes | No | App Functionality |
+| User Content → Audio Data (your recordings) | Yes | Yes | No | App Functionality |
+| User Content → Other User Content (words you add) | Yes | Yes | No | App Functionality |
+| User Content → Customer Support (what you write in the in-app feedback form) | Yes | Yes | No | App Functionality |
+| Usage Data → Product Interaction (lesson progress, review schedule) | Yes | Yes | No | App Functionality |
+| Identifiers → User ID | Yes | Yes | No | App Functionality |
+
+The feedback form also sends the app version, build number and platform. The
+screenshot button is Android and web only, so Photos stays "not collected" on
+iOS. If that button ever ships on iPhone, declare Photos or Videos here.
+
+Not collected: location, financial info, health and fitness, contacts, photos,
+browsing history, search history, purchases, device ID, advertising data,
+diagnostics. There are no analytics or advertising SDKs in the build.
+
+Account deletion: in-app at Profile → Delete Account, and at
+`https://wanwun.org/delete-account.html`. Apple requires the in-app path to
+exist and be reachable — it does.
+
+---
+
+## 8. Screenshots
+
+App Store Connect needs 6.9" (or 6.7") iPhone screenshots; iPad shots are
+required only if the listing claims iPad support — and `app.json` sets
+`supportsTablet: true`, so either produce iPad captures or turn that off before
+submitting.
+
+The Play set in `store/play/screenshots/` is 1080×1920 and comes from the web
+build, so it is the wrong aspect ratio for App Store Connect and shows no iOS
+chrome. Recapture on an iOS simulator at the required sizes; the eight screens
+and captions in `store/play/screenshots/captions.md` are still the right
+running order.
+
+Required iPhone size: 1320×2868 or 2868×1320 (6.9"), or 1290×2796 (6.7").
+Required iPad size, if you keep tablet support: 2064×2752 (13").
+
+---
+
+## 9. Two things that can get this rejected
+
+**The "Koshur Clash" card.** Guideline 2.1 covers visible features that do not
+work, so https://github.com/imansyed0/wanawun/pull/58 hides the "COMING SOON"
+card. Submit a build made after that is merged.
+Do not mention the game in the description: Apple's 2.3 rules want metadata to
+describe what the app does now.
+
+**Sign in with Apple.** Guideline 4.8 applies because Google Sign-In is offered.
+The app now shows Apple's button on iPhone and iPad; check that it works in the
+exact build you submit.
+
+---
+
+## 10. Build notes
+
+- `ITSAppUsesNonExemptEncryption: false` is already set in `app.json`, so the
+  export-compliance question is answered automatically.
+- `NSMicrophoneUsageDescription` is set and accurately describes the recording
+  feature.
+- `app.config.js` strips the local-network / Bonjour keys from anything EAS
+  builds outside the `development` profile, so a production build will not
+  prompt reviewers for local-network access.
