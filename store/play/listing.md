@@ -55,7 +55,7 @@ Four full courses, sourced from koshur.org and cut into clips short enough to fi
 The app remembers which clips you have finished.
 
 A GLOSSARY YOU BUILD
-Tap a Kashmiri word inside a lesson to add it to your glossary. Around 1,900 dictionary recordings sit behind the app, so you can hear many of your words spoken. Naani starts you off with a set chosen for your level, and the + button adds your own.
+Tap a Kashmiri word inside a lesson to add it to your glossary. 5,999 dictionary recordings sit behind the app, so you can hear many of your words spoken. Naani starts you off with a set chosen for your level, and the + button adds your own.
 
 PRACTICE IN A FEW MINUTES
 Quick practice mixes your glossary words into a round of about three minutes. Listening trains your ear, Conversations uses lines from real dialogues, and Mistakes brings back the ones you missed.
