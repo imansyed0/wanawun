@@ -217,6 +217,23 @@ async function getLessonsWithWords(
   return (lessonId) => withWords.has(lessonId);
 }
 
+/** Which of a course's lessons count as started, from already-loaded progress. */
+function startedIn(
+  courseId: string,
+  lessons: { id: string; audioClips: { filename: string }[] }[],
+  listened: ListenedClips,
+  hasWords: (lessonId: string) => boolean
+): string[] {
+  return lessons
+    .filter((lesson) => {
+      if (lesson.audioClips.length === 0) return false;
+      if (!hasWords(lesson.id)) return false;
+      const heard = new Set(listened[lessonKey(courseId, lesson.id)] ?? []);
+      return lesson.audioClips.some((clip) => heard.has(clip.filename));
+    })
+    .map((lesson) => lesson.id);
+}
+
 /**
  * Lesson IDs in a course that count as done: the learner played some of its
  * audio and kept at least one word from it. Listening on its own slides off, so
@@ -231,13 +248,93 @@ export async function getStartedLessonIds(
     getListenedInCourse(userId, courseId),
     getLessonsWithWords(userId, courseId),
   ]);
+  return startedIn(courseId, lessons, listenedInCourse, hasWords);
+}
 
-  return lessons
-    .filter((lesson) => {
-      if (lesson.audioClips.length === 0) return false;
-      if (!hasWords(lesson.id)) return false;
-      const listened = new Set(listenedInCourse[lessonKey(courseId, lesson.id)] ?? []);
-      return lesson.audioClips.some((clip) => listened.has(clip.filename));
-    })
-    .map((lesson) => lesson.id);
+/**
+ * getStartedLessonIds for several courses at once, keyed by course id: two
+ * queries in all rather than two per course, which on a phone's connection is
+ * the difference between the Lessons list filling in once and in stages.
+ * Falls back to the cache the same way, course by course.
+ */
+export async function getStartedLessonIdsByCourse(
+  userId: string | null | undefined,
+  courses: { id: string; lessons: { id: string; audioClips: { filename: string }[] }[] }[]
+): Promise<Record<string, string[]>> {
+  const courseIds = courses.map((course) => course.id);
+  const [listened, wordsByCourse] = await Promise.all([
+    getListenedInCourses(userId, courseIds),
+    getLessonsWithWordsInCourses(userId, courseIds),
+  ]);
+  return Object.fromEntries(
+    courses.map((course) => [
+      course.id,
+      startedIn(course.id, course.lessons, listened, wordsByCourse(course.id)),
+    ])
+  );
+}
+
+async function getListenedInCourses(
+  userId: string | null | undefined,
+  courseIds: string[]
+): Promise<ListenedClips> {
+  if (!userId) return getCachedAll(null);
+
+  try {
+    const { data: rows, error } = await supabase
+      .from('lesson_clip_progress')
+      .select('course_id, lesson_id, clip_filename')
+      .eq('user_id', userId)
+      .in('course_id', courseIds);
+
+    if (error) throw error;
+
+    await mergeCacheFromRows(userId, rows ?? []);
+    return toCache(rows ?? []);
+  } catch {
+    return getCachedAll(userId);
+  }
+}
+
+async function getLessonsWithWordsInCourses(
+  userId: string | null | undefined,
+  courseIds: string[]
+): Promise<(courseId: string) => (lessonId: string) => boolean> {
+  if (!userId) {
+    const pending = await getPendingWordEntries().catch(() => []);
+    const hasAny = pending.length > 0;
+    return () => () => hasAny;
+  }
+
+  const byCourse = new Map<string, Set<string>>();
+  try {
+    const { data, error } = await supabase
+      .from('lesson_vocab')
+      .select('course_id, lesson_id')
+      .eq('user_id', userId)
+      .in('course_id', courseIds);
+    if (error) throw error;
+    for (const courseId of courseIds) byCourse.set(courseId, new Set());
+    for (const row of (data ?? []) as { course_id: string; lesson_id: string }[]) {
+      byCourse.get(row.course_id)?.add(row.lesson_id);
+    }
+    await AsyncStorage.multiSet(
+      courseIds.map((courseId) => [
+        wordsStorageKey(userId, courseId),
+        JSON.stringify([...(byCourse.get(courseId) ?? [])]),
+      ])
+    );
+  } catch {
+    const cached = await AsyncStorage.multiGet(
+      courseIds.map((courseId) => wordsStorageKey(userId, courseId))
+    );
+    cached.forEach(([, raw], i) => {
+      byCourse.set(courseIds[i], new Set(raw ? (JSON.parse(raw) as string[]) : []));
+    });
+  }
+
+  return (courseId) => {
+    const withWords = byCourse.get(courseId) ?? new Set<string>();
+    return (lessonId) => withWords.has(lessonId);
+  };
 }

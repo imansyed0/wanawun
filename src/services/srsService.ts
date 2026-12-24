@@ -145,24 +145,33 @@ async function absorbAnonymousProgress(userId: string, cache: CardCache): Promis
 /**
  * Build the full deck: two cards per glossary word, hydrated with saved
  * scheduling state. Words never reviewed before come back as fresh `new` cards.
+ *
+ * `words` may still be loading: the saved review state doesn't depend on them,
+ * so it is fetched at the same time instead of waiting for the glossary first.
  */
 export async function loadDeck(
   userId: string | null | undefined,
-  words: WordEntry[],
+  words: WordEntry[] | Promise<WordEntry[]>,
   now: number = Date.now()
 ): Promise<DeckItem[]> {
-  let cache = await readCache(userId);
-
-  if (userId) {
-    cache = await absorbAnonymousProgress(userId, cache);
-
-    try {
-      const { data, error } = await supabase
+  const remoteRequest = userId
+    ? supabase
         .from('flashcard_srs')
         .select(
           'card_key, state, ease, interval_days, step_index, due_at, reps, lapses, introduced_at, last_reviewed_at'
         )
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .then((result) => result)
+    : null;
+
+  let cache = await readCache(userId);
+  const wordList = await words;
+
+  if (userId && remoteRequest) {
+    cache = await absorbAnonymousProgress(userId, cache);
+
+    try {
+      const { data, error } = await remoteRequest;
 
       if (error) throw error;
 
@@ -173,7 +182,7 @@ export async function loadDeck(
 
       const local = cache;
       cache = mergeCaches(local, remote);
-      await pushUnsyncedCards(userId, local, remote, words);
+      await pushUnsyncedCards(userId, local, remote, wordList);
     } catch {
       // Offline or the table is unreachable — the local cache still works,
       // and the next load retries the push.
@@ -183,7 +192,7 @@ export async function loadDeck(
   }
 
   const items: DeckItem[] = [];
-  for (const word of words) {
+  for (const word of wordList) {
     for (const direction of REVIEW_DIRECTIONS) {
       const key = cardKeyFor(word, direction);
       items.push({
