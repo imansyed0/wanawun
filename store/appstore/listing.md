@@ -120,7 +120,7 @@ Apple shows roughly the first three lines before "more". If you prefer a
 tighter opening, swap the first two paragraphs for:
 
 ```
-Learn the Kashmiri you grew up hearing. Four classic audio courses, a glossary with native recordings you can speak back to, and practice rounds that take about three minutes.
+Speak Koshur the Kashmiri way. Four classic audio courses, a glossary with native recordings you can speak back to, and practice rounds that take about three minutes.
 ```
 
 ---

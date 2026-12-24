@@ -25,7 +25,7 @@ Wanwun: Kashmiri Lessons
 ### Short description (limit 80)
 
 ```
-Learn the Kashmiri you grew up hearing: audio lessons, real voices, daily habit.
+Speak Koshur the Kashmiri way: audio lessons, real voices, daily habit.
 ```
 
 Alternate:
