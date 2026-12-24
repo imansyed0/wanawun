@@ -22,7 +22,7 @@
 //
 // Env (read from .env if present):
 //   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY  (required)
-//   WANWUN_EMAIL, WANWUN_PASSWORD   sign in as this account
+//   WANWUN_EMAIL, WANWUN_PASSWORD   sign in as this account (WANAWUN_* also works)
 //   WANWUN_URL                      default http://localhost:8081
 //   WANWUN_SHOT_DIR                 default .claude/skills/run-wanawun/shots
 

@@ -104,7 +104,9 @@ WANWUN_EMAIL=you@example.com WANWUN_PASSWORD='…' \
   node .claude/skills/run-wanawun/driver.mjs goto /learn shot glossary.png text
 ```
 
-Put those in `.env` to avoid repeating them. Never commit them.
+Put those in `.env` to avoid repeating them, or in the cloud environment's
+variables for cloud sessions. Never commit them. The older spelling,
+`WANAWUN_EMAIL` / `WANAWUN_PASSWORD`, works too; if both are set, `WANWUN_*` wins.
 
 ## Run (human path)
 
@@ -168,7 +170,7 @@ npx tsc --noEmit
 |---|---|
 | `No Chromium found` | `npx --yes playwright install chromium` |
 | `Chromium did not expose a debugging port` | A stale profile lock: `rm -rf $TMPDIR/wanwun-driver-profile` |
-| `Sign-in failed: HTTP 400` | Wrong `WANWUN_EMAIL` / `WANWUN_PASSWORD`, or the account never confirmed its email |
+| `Sign-in failed: HTTP 400` | Wrong `WANWUN_EMAIL` / `WANWUN_PASSWORD` (or the `WANAWUN_*` spelling), or the account never confirmed its email |
 | Driver stops on `/welcome` | No credentials set — that's the signed-out path, not a failure |
 | `tap: nothing on screen matching X` | The label is off-screen or on another mounted screen; run `text` first to see what's actually visible |
 | Screenshot is blank | Metro was still bundling; re-run, or raise the waits in the driver |

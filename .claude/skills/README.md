@@ -45,7 +45,9 @@ explains what will happen and what it affects, and waits for a clear "yes".
 - The **GitHub** CLI signed in (`gh auth status`) for PRs.
 - A file called `.env` in the repository with the Supabase keys, plus
   `WANWUN_EMAIL` and `WANWUN_PASSWORD` for a **test account**, so Claude can sign
-  in to the app preview. Never use your personal password here.
+  in to the app preview. (The spelling `WANAWUN_EMAIL` / `WANAWUN_PASSWORD` works
+  too. In a cloud session, these are environment variables instead of `.env`.)
+  Never use your personal password here.
 
 ## If you get stuck
 
