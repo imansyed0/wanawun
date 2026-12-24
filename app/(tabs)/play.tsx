@@ -5,13 +5,11 @@ import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/tabs';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/src/components/ui/Card';
-import { ComingSoonModal } from '@/src/components/ui/ComingSoonModal';
 import { ScreenHeaderDecoration } from '@/src/components/ui/KashmiriPattern';
 import { TourGlow } from '@/src/components/tutorial/TourGlow';
 import { StreakWeek } from '@/src/components/progress/StreakWeek';
 import { BorderRadius, Colors, FontFamily, FontSize, LineHeight, Spacing } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
-import { logFeatureTap } from '@/src/services/featureInterestService';
 import { getMistakes, PRACTICE_MODES, type PracticeMode } from '@/src/services/practiceService';
 import {
   getProgress,
@@ -55,7 +53,6 @@ export default function PracticeScreen() {
   const version = useProgressStore((s) => s.version);
   const [progress, setProgress] = useState<ProgressSnapshot | null>(null);
   const [mistakeCount, setMistakeCount] = useState(0);
-  const [isGamesModalOpen, setIsGamesModalOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     if (authLoading) return;
@@ -72,11 +69,6 @@ export default function PracticeScreen() {
   useEffect(() => {
     refresh();
   }, [version, refresh]);
-
-  function openGames() {
-    logFeatureTap('games');
-    setIsGamesModalOpen(true);
-  }
 
   const start = (mode: PracticeMode) => router.push(`/practice/${mode}` as Href);
   const questsDone = progress?.quests.filter((q) => q.done).length ?? 0;
@@ -195,31 +187,7 @@ export default function PracticeScreen() {
             </View>
           </View>
         ) : null}
-
-        {/* Fake door (WAN-48), moved below practice so the interest logging
-            carries on while games are still being built. */}
-        <Pressable onPress={openGames} style={({ pressed }) => [pressed && styles.pressed]}>
-          <Card style={styles.clashCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.cardTitle}>Koshur Clash</Text>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>COMING SOON</Text>
-              </View>
-            </View>
-            <Text style={styles.modeDescription}>
-              Race a cousin or friend: translate Kashmiri words faster than they can.
-            </Text>
-          </Card>
-        </Pressable>
       </ScrollView>
-
-      <ComingSoonModal
-        visible={isGamesModalOpen}
-        onClose={() => setIsGamesModalOpen(false)}
-        featureKey="games"
-        title="Games are coming soon"
-        description="We're still building games. Tell us what you want from a game section or any ideas you have."
-      />
     </SafeAreaView>
   );
 }
@@ -301,12 +269,4 @@ const styles = StyleSheet.create({
   modeArrow: { fontSize: 28, color: Colors.textLight },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.55 },
-  clashCard: { gap: Spacing.sm, padding: Spacing.md, backgroundColor: Colors.surfaceLight },
-  badge: {
-    backgroundColor: Colors.secondary,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.sm,
-  },
-  badgeText: { fontSize: 10, fontFamily: FontFamily.bodyBold, color: '#fff', letterSpacing: 1 },
 });
