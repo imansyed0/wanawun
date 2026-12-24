@@ -186,7 +186,7 @@ export default function ProfileScreen() {
         <ScreenHeaderDecoration variant="saffron" />
 
         {/* Rating and Games played were cut: both counted games that don't
-            exist yet (Koshur Clash is still a fake door), so they always read
+            exist yet (Koshur Clash is hidden until it ships), so they always read
             1000 and 0. */}
         <View style={styles.statsGrid}>
           <Card style={styles.statCard}>
