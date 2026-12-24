@@ -13,19 +13,19 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• Screens open faster: the app now waits on far fewer downloads, most of all in Lessons and Flashcards.
+• Deleting your account now removes your voice recordings and feedback screenshots too.
+• Koshur Clash is off the Practice tab until it's ready to play.
+• Screens open faster, most of all Lessons and Flashcards.
 • Feedback can include a picture: tap the feedback button, then "Attach a screenshot".
-• Tidier back buttons: a simple arrow, and a top bar on Sign In and Create Account that no longer covers the page.
 
 ## TestFlight
 
-The app should open faster and move between screens with less waiting, most of all in Lessons and Flashcards. The part that remembers who is signed in was rebuilt to do this, so signing in and out is the main thing to test.
+Deleting your account now removes everything tied to it, including your voice recordings. If you signed in with Apple, Apple asks you to confirm first, and Wanwun is then disconnected from your Apple account.
 
-The Sign In and Create Account screens also have a cleaner top bar, and the back button is now a plain arrow.
+Koshur Clash is off the Practice tab until it's ready to play.
 
 Things worth trying:
-• Close the app fully and open it again. Your glossary should appear quickly and you should still be signed in.
-• Sign out, then sign back in the way you usually do (Apple, Google or email). Check your words, streak and lesson progress are all there.
-• Open Lessons and check your finished lessons are still marked done.
-• Review a few flashcards, leave the tab and come back.
-• On Create Account and Sign In, check the back arrow, and scroll to see that the top bar looks right.
+• Open Practice and scroll to the bottom. It should end with your streak and daily quests.
+• Close the app fully and open it again. You should still be signed in, and your glossary should appear quickly.
+• Sign out, then sign back in the way you usually do (Apple, Google or email). Check your words and lesson progress are all there.
+• Only if you have a spare account: record a word, then go to Profile and tap Delete Account. This can't be undone, so please don't use your main account.
