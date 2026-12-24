@@ -63,7 +63,7 @@ screen in one or two sentences.
 
 ## Don'ts
 
-- Don't add words, rate flashcards or change settings on the account just to
-  show something, unless the person asks. That's real data.
+- Adding words, rating flashcards or changing settings on the **test account**
+  to show something is fine. Never do it on anyone else's account.
 - Don't leave the browser at a forced size when you're done (`resize_window`
   preset `desktop`).

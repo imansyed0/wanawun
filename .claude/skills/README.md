@@ -15,6 +15,7 @@ you want, and Claude picks the right one.
 | "Send this for review" / "Open a PR" | Claude saves the work, writes a readable summary, and links it on the Linear ticket. It asks you first | `open-a-pr` |
 | "Get this onto phones" / "Make a TestFlight build" | Claude starts the iPhone and Android builds and tells you when testers will get them | `build-for-phones` |
 | "Make a ticket for…" | Claude turns a rough idea into a tidy Linear ticket | `make-a-ticket` |
+| "Make a marketing plan" / "Is this post any good?" | Claude fills in a one-page plan for finding and keeping learners, or checks one idea against it. Drafts only: nothing is posted or sent | `one-page-marketing-plan` |
 
 Specialist skills the others lean on: `run-wanawun` (driving the app),
 `screen-sizes` (checking layouts on many phones), `release-build` (the full
@@ -26,9 +27,12 @@ recordings).
 These hold in every skill. If Claude is about to do one of them, it stops,
 explains what will happen and what it affects, and waits for a clear "yes".
 
-- **Never write to the live database.** No changes to Supabase data, no
-  database migrations, no uploads to storage. Testers' accounts and progress
-  live there.
+- **Never write to the live database directly.** No hand-edited Supabase
+  data, no database migrations, no uploads to storage, and never touch other
+  people's accounts. Testers' accounts and progress live there.
+  Using the app signed in as the **test account** is fine, though: adding
+  words, rating flashcards, changing settings or finishing lessons on it is
+  how changes get tested, and needs no "yes".
 - **Never merge a PR, push to `main`, or delete anything** (files, branches,
   tickets, data) without your explicit go-ahead.
 - **One ticket per PR.** Small changes are easy to review and easy to undo.
