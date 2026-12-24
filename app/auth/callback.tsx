@@ -13,6 +13,7 @@ import type { TextInputInstance } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { supabase } from '@/src/lib/supabase';
+import { trackSignIn } from '@/src/services/analyticsService';
 import { Button } from '@/src/components/ui/Button';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '@/src/constants/theme';
 
@@ -90,6 +91,7 @@ export default function AuthCallback() {
         return;
       }
 
+      trackSignIn(data.user);
       setStatus('success');
       setMessage("Email confirmed! You're signed in.");
       // Go through the index route so a new user who hasn't seen the welcome

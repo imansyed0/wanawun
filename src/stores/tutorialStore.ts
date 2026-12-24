@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { track } from '@/src/services/analyticsService';
 import { markOnboardingSeen } from '@/src/services/onboardingService';
 
 /**
@@ -65,7 +66,9 @@ interface TutorialState {
    *  so she needs to know they're actually there before she takes credit. */
   glossaryCount: number | null;
   setGlossaryCount: (count: number) => void;
-  start: () => void;
+  /** True when they asked for the tour again from Profile. */
+  replay: boolean;
+  start: (options?: { replay?: boolean }) => void;
   advanceIntro: () => void;
   next: () => void;
   /** Jump past the hands-on add-a-word steps. */
@@ -85,6 +88,9 @@ function afterAddWord(glossaryCount: number | null): TutorialStep {
   return glossaryCount === 0 ? 'flashcards' : 'word-options';
 }
 
+/** Steps already counted in this run: going back to one isn't reaching it again. */
+const stepsReached = new Set<TutorialStep>();
+
 export const useTutorialStore = create<TutorialState>((set, get) => ({
   active: false,
   step: 'intro',
@@ -95,18 +101,24 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
   insideLesson: false,
   glossaryCount: null,
 
+  replay: false,
+
   setGlossaryCount: (glossaryCount) => set({ glossaryCount }),
 
-  start: () =>
+  start: ({ replay = false } = {}) => {
+    stepsReached.clear();
+    track({ name: 'tour_started', replay });
     set({
       active: true,
+      replay,
       step: 'intro',
       answers: 0,
       hadWrong: false,
       lastAnswer: null,
       modalOpen: false,
       insideLesson: false,
-    }),
+    });
+  },
 
   advanceIntro: () => {
     if (get().step === 'intro') set({ step: 'glossary' });
@@ -173,12 +185,23 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
   },
 
   skip: () => {
+    const { step, replay } = get();
+    track({ name: 'tour_skipped', step, position: TOUR_STEPS.indexOf(step), replay });
     set({ active: false, modalOpen: false });
     markOnboardingSeen().catch(() => {});
   },
 
   complete: () => {
+    track({ name: 'tour_finished', replay: get().replay });
     set({ active: false, modalOpen: false });
     markOnboardingSeen().catch(() => {});
   },
 }));
+
+// Every way of moving through the tour ends in a change of step, so watch that
+// rather than each of them.
+useTutorialStore.subscribe(({ active, step, replay }) => {
+  if (!active || stepsReached.has(step)) return;
+  stepsReached.add(step);
+  track({ name: 'tour_step_reached', step, position: TOUR_STEPS.indexOf(step), replay });
+});

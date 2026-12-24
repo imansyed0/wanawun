@@ -6,6 +6,7 @@ import { Grandmother } from '@/src/components/onboarding/Grandmother';
 import { Button } from '@/src/components/ui/Button';
 import { Colors, FontFamily, FontSize, LineHeight, Spacing, BorderRadius } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
+import { analyticsAvailable } from '@/src/services/analyticsService';
 import { DAILY_GOALS, saveDailyGoal } from '@/src/services/dailyGoalService';
 import { remindersSupported } from '@/src/services/reminderService';
 
@@ -35,7 +36,7 @@ export default function GoalScreen() {
     } else if (user) {
       router.replace('/');
     } else {
-      router.push('/auth/register');
+      router.push((analyticsAvailable ? '/welcome/usage' : '/auth/register') as Href);
     }
   }
 

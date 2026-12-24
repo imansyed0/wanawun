@@ -92,6 +92,9 @@ node .claude/skills/run-wanawun/driver.mjs eval "
 
 ## Gotchas
 
+- **Step names are sent to analytics** for people who agreed to share usage (the
+  `subscribe` at the end of `tutorialStore.ts`). Renaming or reordering steps breaks
+  the comparison with older builds in PostHog.
 - **The tour is in-memory.** A page reload ends it; there is no persistence. Replay
   from Profile each time.
 - **`hasSeenOnboarding`** (AsyncStorage, via `onboardingService`) decides whether the

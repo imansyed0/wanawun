@@ -16,6 +16,11 @@ import { getProgress, useProgressStore, type ProgressSnapshot } from '@/src/serv
 import { getGlossaryWords } from '@/src/services/wordService';
 import { deleteAccount } from '@/src/services/accountService';
 import {
+  analyticsAvailable,
+  getAnalyticsAnswer,
+  setAnalyticsAnswer,
+} from '@/src/services/analyticsService';
+import {
   REMINDER_TIMES,
   disableReminder,
   enableReminder,
@@ -38,6 +43,8 @@ export default function ProfileScreen() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [reminder, setReminder] = useState<ReminderSettings | null>(null);
   const [reminderNote, setReminderNote] = useState<string | null>(null);
+  // Off until they have said yes; see app/welcome/usage.
+  const [sharesUsage, setSharesUsage] = useState(false);
 
   async function updateReminder(enabled: boolean, hour: number, minute: number) {
     setReminderNote(null);
@@ -48,6 +55,16 @@ export default function ProfileScreen() {
       setReminderNote('Notifications are off for Wanwun. Turn them on in your phone\u2019s Settings, then try again.');
     }
     setReminder(await getReminderSettings());
+  }
+
+  async function updateSharesUsage(yes: boolean) {
+    if (!user) return;
+    setSharesUsage(yes);
+    try {
+      await setAnalyticsAnswer(user.id, yes);
+    } catch {
+      setSharesUsage((await getAnalyticsAnswer(user.id).catch(() => null)) === true);
+    }
   }
 
   async function handleDeleteAccount() {
@@ -117,6 +134,13 @@ export default function ProfileScreen() {
       getReminderSettings().then((settings) => {
         if (active) setReminder(settings);
       });
+      if (user?.id) {
+        getAnalyticsAnswer(user.id)
+          .then((answer) => {
+            if (active) setSharesUsage(answer === true);
+          })
+          .catch(() => {});
+      }
 
       return () => {
         active = false;
@@ -295,11 +319,31 @@ export default function ProfileScreen() {
           {reminderNote ? <Text style={styles.reminderNote}>{reminderNote}</Text> : null}
         </Card>
 
+        {analyticsAvailable ? (
+          <Card style={styles.reminderCard}>
+            <View style={styles.reminderRow}>
+              <View style={styles.reminderText}>
+                <Text style={styles.reminderTitle}>Share how I use the app</Text>
+                <Text style={styles.reminderSubtitle}>
+                  Shows us what to make better. Never your name, words or recordings. Turning this
+                  off also deletes what was collected.
+                </Text>
+              </View>
+              <Switch
+                value={sharesUsage}
+                onValueChange={updateSharesUsage}
+                trackColor={{ true: Colors.primary, false: Colors.border }}
+                accessibilityLabel="Share how I use the app"
+              />
+            </View>
+          </Card>
+        ) : null}
+
         <View>
           <Button
             title="Replay Naani's tour"
             onPress={() => {
-              useTutorialStore.getState().start();
+              useTutorialStore.getState().start({ replay: true });
               router.push('/learn');
             }}
             variant="outline"

@@ -6,6 +6,7 @@ import { Loader } from '@/src/components/ui/Loader';
 import { useAuth } from '@/src/hooks/useAuth';
 import { hasSeenOnboarding } from '@/src/services/onboardingService';
 import { getLearnerLevel } from '@/src/services/starterGlossaryService';
+import { analyticsAvailable, getAnalyticsAnswer } from '@/src/services/analyticsService';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
 
 export default function AppIndexRedirect() {
@@ -25,6 +26,15 @@ export default function AppIndexRedirect() {
       if (!level) {
         setNext('/welcome/level' as Href);
         return;
+      }
+      // Asked before the tour starts, so a yes covers the whole of it.
+      if (analyticsAvailable) {
+        const answer = await getAnalyticsAnswer(userId).catch(() => false);
+        if (cancelled) return;
+        if (answer === null) {
+          setNext('/welcome/usage' as Href);
+          return;
+        }
       }
       try {
         // First launch: Naani's guided tour runs on the real app,

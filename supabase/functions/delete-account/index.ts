@@ -13,8 +13,13 @@
 // user. apple.ts then disconnects Sign in with Apple, which needs the secrets
 // APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY. Without them, or if Apple is
 // down, the account is still deleted and the app is told Apple is still connected.
+//
+// Usage events at PostHog go too (../_shared/posthog.ts lists its secrets). If that
+// fails the account is still deleted, and the log line below says whose events to
+// delete by hand in PostHog.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.99.3';
+import { deletePostHogPerson, postHogConfig } from '../_shared/posthog.ts';
 import { revokeApple } from './apple.ts';
 import { deleteUserData } from './deleteUserData.ts';
 
@@ -84,6 +89,14 @@ Deno.serve(async (req) => {
     return json({ error: 'Could not delete your account. Please try again, or email hello@wanwun.org.' }, 500);
   }
   console.log(`Deleted user ${user.id}`);
+
+  try {
+    const postHog = postHogConfig((name) => Deno.env.get(name));
+    if (postHog) await deletePostHogPerson(postHog, user.id);
+    else console.log('PostHog secrets are not set, so no usage events were deleted');
+  } catch (error) {
+    console.error(`DELETE BY HAND in PostHog: person ${user.id}`, error);
+  }
 
   // Last, so a failed deletion never leaves someone unable to sign in. The
   // account is already gone, so nothing here may turn this into a failure.

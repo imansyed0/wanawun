@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Grandmother } from '@/src/components/onboarding/Grandmother';
 import { Button } from '@/src/components/ui/Button';
 import { Colors, FontFamily, FontSize, LineHeight, Spacing, BorderRadius } from '@/src/constants/theme';
 import { useAuth } from '@/src/hooks/useAuth';
+import { analyticsAvailable } from '@/src/services/analyticsService';
 import { getDailyGoal, type DailyGoal } from '@/src/services/dailyGoalService';
 import {
   DEFAULT_REMINDER,
@@ -35,7 +36,7 @@ export default function ReminderScreen() {
     if (user) {
       router.replace('/');
     } else {
-      router.push('/auth/register');
+      router.push((analyticsAvailable ? '/welcome/usage' : '/auth/register') as Href);
     }
   }
 

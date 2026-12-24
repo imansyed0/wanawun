@@ -1,5 +1,6 @@
 import { AppleSignInCancelledError, getAppleRevocationCode } from '@/src/lib/appleSignIn';
 import { supabase } from '@/src/lib/supabase';
+import { forgetAnalyticsUser } from '@/src/services/analyticsService';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 /**
@@ -42,6 +43,8 @@ export async function deleteAccount(): Promise<{ appleStillConnected: boolean }>
   if (error) {
     throw new Error(await readFunctionError(error));
   }
+
+  await forgetAnalyticsUser(session.user.id);
 
   return { appleStillConnected: data?.appleStillConnected === true };
 }

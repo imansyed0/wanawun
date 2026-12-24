@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { track } from './analyticsService';
 import { getDailyGoal } from './dailyGoalService';
 
 /**
@@ -488,6 +489,8 @@ export function recordActivity(
         break;
     }
 
+    trackStudy(event);
+
     day.xp += xp;
     record.totalXp += xp;
 
@@ -519,6 +522,13 @@ export function recordActivity(
       snapshot: after,
     };
   });
+}
+
+/** Only that it happened: never which word, clip or answer. */
+function trackStudy(event: ActivityEvent): void {
+  if (event.type === 'review') track({ name: 'flashcard_reviewed' });
+  if (event.type === 'clip') track({ name: 'lesson_clip_played' });
+  if (event.type === 'practice' && event.complete !== false) track({ name: 'practice_finished' });
 }
 
 /** Fire-and-forget form for places that don't show the result. */
