@@ -19,3 +19,7 @@ export async function isAppleSignInAvailable(): Promise<boolean> {
 export async function nativeAppleSignIn(): Promise<AppleCredential> {
   throw new Error('Sign in with Apple is only available in the iPhone app.');
 }
+
+export async function getAppleRevocationCode(): Promise<string | null> {
+  return null;
+}
