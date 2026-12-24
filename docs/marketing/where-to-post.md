@@ -25,6 +25,8 @@ Reddit and the creators' own pages couldn't be opened while writing this. Rules,
 
 Other Kashmir subreddits may be worth adding once you've read their rules. Pick a mix, so Wanwun doesn't look like it belongs to one community.
 
+**UK groups:** many British Kashmiri families speak Pahari, not Koshur, so ask first. More in [smaller places](niche-places.md), which has the full list of niche groups.
+
 ## People to approach
 
 Send one personal message at a time. Start with the first two.
