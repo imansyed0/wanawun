@@ -27,6 +27,28 @@ Other Kashmir subreddits may be worth adding once you've read their rules. Pick 
 
 **UK groups:** many British Kashmiri families speak Pahari, not Koshur, so ask first. More in [smaller places](niche-places.md), which has the full list of niche groups.
 
+## The big places
+
+Follower numbers come from search results and other people's lists, so check them. Save all of these for launch, except the first.
+
+| Place | Size | Worth it? | How in |
+|---|---|---|---|
+| **Being featured on the App Store** | Potentially the biggest | **Yes, free to try.** Apple promises nothing | Send a "nomination" in App Store Connect. Apple's pages ask for at least 2 to 3 weeks' notice, and suggest up to 3 months |
+| **Muneer Speaks** | About 462,000 on Facebook in one report | **Yes, best fit.** Already about the language | Feedback first, then ask to share |
+| **Keashur Praw** | About 118,000 on Instagram | **Yes.** Has followers abroad | Same |
+| **Greater Kashmir, Kashmir Life** | Millions, and about 1.8 million on Facebook | **One story each.** Many readers already speak Kashmiri **(guess)** | A story about the learners, not the app |
+| **Kashmiri travel creators** (@rouf_kashmir, @kashmiri_toiub) | Over 2 million each on Instagram | **Probably not.** Many followers just like Kashmir **(guess)**, and may want paying | Only if someone knows them |
+| **South Asian pages abroad** (South Asian Digest, The Juggernaut, Daak) | Tens of thousands to about 139,000 | **Yes, with a story:** "I understand my family but can't answer" | Pitch a personal essay |
+| **BBC Asian Network** | National UK radio | **Yes, for 21 February** | Pitch a discussion on losing your family's language |
+| **r/ABCDesis** | Not checked | **Yes.** South Asians raised abroad | A question first, no link |
+| **Hacker News ("Show HN")** | Very large, but tech people | **Once, at launch.** Few Kashmiris | The story of building it |
+
+**Bigger isn't always better.** The largest Kashmiri audiences are mostly in Kashmir **(guess)**, where many people already speak it. A page of 5,000 Kashmiris abroad could bring more learners than one of 2 million.
+
+**Before nominating to Apple:** decide on the launch. "App launch" is one of the nomination types, so going live quietly first may use up that chance **(guess)**.
+
+**News pages can be political.** Several Kashmiri outlets have had pages restricted in India. Keep to the language, and offer the same story to more than one.
+
 ## People to approach
 
 Send one personal message at a time. Start with the first two.
