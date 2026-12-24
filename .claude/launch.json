@@ -14,36 +14,6 @@
       "port": 8090
     },
     {
-      "name": "WAN-13 Web (worktree)",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /Users/imans/wanawun/.claude/worktrees/agent-a5b3f622f8eac70b0 && npx expo start --web --port 8091 --clear"],
-      "port": 8091
-    },
-    {
-      "name": "WAN-53 Web (worktree)",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /Users/imans/wanawun/.claude/worktrees/agent-a210349a911cb0446 && npx expo start --web --port 8092 --clear"],
-      "port": 8092
-    },
-    {
-      "name": "Feedback bot web",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /Users/imans/wanawun-feedback-bot && npx expo start --web --port 8093 --clear"],
-      "port": 8093
-    },
-    {
-      "name": "Speed pass web (worktree)",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /Users/imans/wanawun-wt-speed && npx expo start --web --port 8094 --clear"],
-      "port": 8094
-    },
-    {
-      "name": "Feedback screenshots web (worktree)",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /Users/imans/wanawun-wt-shots && npx expo start --web --port 8095 --clear"],
-      "port": 8095
-    },
-    {
       "name": "Expo Dev Server (iOS)",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["expo", "start", "--ios"],
@@ -54,12 +24,6 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["expo", "start", "--android"],
       "port": 8081
-    },
-    {
-      "name": "Marketing Site (static)",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /Users/imans/wanawun/site && python3 -m http.server 8099"],
-      "port": 8099
     }
   ]
 }

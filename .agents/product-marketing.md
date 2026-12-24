@@ -404,7 +404,7 @@ None found. Skip until there is a reason to run them.
 
 *Newest first. One line per revision: what changed and why.*
 
-- v22 (2026-12-24) — Added "Marketing Rules", moved from our own one-page plan skill when Iman swapped it for Wondel.ai's.
+- v22 (2026-12-24) — Added "Marketing Rules": how to adapt business advice to a free app, limits on claims and emails, and the sign-up source problem.
 - v21 (2026-12-24) — Added launch targets from Iman (App Store December, Google Play January) and logged the TestFlight question as undecided.
 - v20 (2026-12-24) — Closed the open question on Naani's "Salaam": Iman is happy with it.
 - v19 (2026-12-24) — Changed value 5 to "No ads, and we never sell your data" because Iman confirmed PostHog analytics is going ahead (WAN-27).
