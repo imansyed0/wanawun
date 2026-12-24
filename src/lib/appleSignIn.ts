@@ -67,3 +67,22 @@ export async function nativeAppleSignIn(): Promise<AppleCredential> {
     throw error;
   }
 }
+
+/**
+ * A one-time code the server uses to disconnect Sign in with Apple when the
+ * account is deleted. Shows Apple's sheet. Throws AppleSignInCancelledError if
+ * the person closes it; null if Apple can't give a code right now.
+ */
+export async function getAppleRevocationCode(): Promise<string | null> {
+  if (!(await isAppleSignInAvailable())) return null;
+  try {
+    const credential = await AppleAuthentication.signInAsync();
+    return credential.authorizationCode;
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED') {
+      throw new AppleSignInCancelledError();
+    }
+    console.warn('Could not get an Apple code for account deletion', error);
+    return null;
+  }
+}

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, Modal, ActivityIndicator, ScrollView, Switch, Pressable } from 'react-native';
+import { Alert, View, Text, StyleSheet, Modal, ActivityIndicator, ScrollView, Switch, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/tabs';
@@ -54,8 +54,9 @@ export default function ProfileScreen() {
     setDeleting(true);
     setDeleteError(null);
 
+    let appleStillConnected = false;
     try {
-      await deleteAccount();
+      ({ appleStillConnected } = await deleteAccount());
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : 'Something went wrong.');
       setDeleting(false);
@@ -73,6 +74,13 @@ export default function ProfileScreen() {
     setDeleting(false);
     setConfirmingDelete(false);
     router.replace('/');
+
+    if (appleStillConnected) {
+      Alert.alert(
+        'Your account is deleted',
+        'One last step: to disconnect Wanwun from Apple, open iPhone Settings, tap your name, then Sign in with Apple, and remove Wanwun.'
+      );
+    }
   }
 
   useFocusEffect(
@@ -326,8 +334,8 @@ export default function ProfileScreen() {
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Delete your account?</Text>
             <Text style={styles.modalBody}>
-              This permanently removes your profile, saved words/phrases, lesson progress and
-              game history. It cannot be undone, and you will need to create a new
+              This permanently removes your profile, saved words/phrases, voice recordings and
+              lesson progress. It cannot be undone, and you will need to create a new
               account to use Wanwun again.
             </Text>
 

@@ -9,11 +9,14 @@
 // caller's own access token — there is no user id in the request body to
 // tamper with.
 //
-// Everything else cascades: public.profiles.id references auth.users on delete
-// cascade, and lesson vocab, clip progress, glossary words and games all
-// cascade off profiles.
+// deleteUserData.ts removes what doesn't cascade (files, games) and then the
+// user. apple.ts then disconnects Sign in with Apple, which needs the secrets
+// APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY. Without them, or if Apple is
+// down, the account is still deleted and the app is told Apple is still connected.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.99.3';
+import { revokeApple } from './apple.ts';
+import { deleteUserData } from './deleteUserData.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -69,13 +72,39 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
+  // Builds from before Apple was disconnected send no body.
+  const body = await req.json().catch(() => null);
+  const appleCode = typeof body?.appleAuthorizationCode === 'string' ? body.appleAuthorizationCode : null;
+  const appleIdentity = user.identities?.find((identity) => identity.provider === 'apple');
 
-  if (deleteError) {
-    console.error(`Failed to delete user ${user.id}`, deleteError);
-    return json({ error: 'Could not delete the account' }, 500);
+  try {
+    await deleteUserData(adminClient, user.id);
+  } catch (error) {
+    console.error(`Failed to delete user ${user.id}`, error);
+    return json({ error: 'Could not delete your account. Please try again, or email hello@wanwun.org.' }, 500);
+  }
+  console.log(`Deleted user ${user.id}`);
+
+  // Last, so a failed deletion never leaves someone unable to sign in. The
+  // account is already gone, so nothing here may turn this into a failure.
+  let appleStillConnected = false;
+  if (appleIdentity) {
+    try {
+      const teamId = Deno.env.get('APPLE_TEAM_ID');
+      const keyId = Deno.env.get('APPLE_KEY_ID');
+      const privateKey = Deno.env.get('APPLE_PRIVATE_KEY');
+      if (!teamId || !keyId || !privateKey) throw new Error('Apple secrets are not set');
+      if (!appleCode) throw new Error('The app sent no Apple authorization code');
+      await revokeApple(
+        { teamId, keyId, privateKey, clientId: 'org.koshur.wanawun' },
+        appleCode,
+        appleIdentity.identity_data?.sub ?? appleIdentity.id,
+      );
+    } catch (error) {
+      console.error('Could not disconnect Sign in with Apple', error);
+      appleStillConnected = true;
+    }
   }
 
-  console.log(`Deleted user ${user.id}`);
-  return json({ success: true }, 200);
+  return json({ success: true, appleStillConnected }, 200);
 });

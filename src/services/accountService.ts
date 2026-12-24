@@ -1,3 +1,4 @@
+import { AppleSignInCancelledError, getAppleRevocationCode } from '@/src/lib/appleSignIn';
 import { supabase } from '@/src/lib/supabase';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
@@ -5,26 +6,44 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
  * Permanently deletes the signed-in user's account.
  *
  * The actual deletion happens in the `delete-account` edge function, which
- * needs the service role key. The user row cascades to their profile and from
- * there to every other table, so there is nothing to clean up client-side
- * beyond the local session.
+ * needs the service role key. It removes the user's recordings and data, so
+ * there is nothing to clean up client-side beyond the local session.
+ *
+ * People who signed in with Apple confirm with Apple first, which lets the
+ * server disconnect Wanwun from their Apple account. The result says whether
+ * they still need to do that themselves.
  *
  * Throws with a user-presentable message on failure.
  */
-export async function deleteAccount(): Promise<void> {
+export async function deleteAccount(): Promise<{ appleStillConnected: boolean }> {
   const { data: { session } } = await supabase.auth.getSession();
 
   if (!session) {
     throw new Error('You are not signed in.');
   }
 
-  const { error } = await supabase.functions.invoke('delete-account', {
+  let appleAuthorizationCode: string | null = null;
+  if (session.user.app_metadata?.providers?.includes('apple')) {
+    try {
+      appleAuthorizationCode = await getAppleRevocationCode();
+    } catch (error) {
+      if (error instanceof AppleSignInCancelledError) {
+        throw new Error('Nothing was deleted. Confirm with Apple to delete your account.');
+      }
+      throw error;
+    }
+  }
+
+  const { data, error } = await supabase.functions.invoke('delete-account', {
     method: 'POST',
+    body: { appleAuthorizationCode },
   });
 
   if (error) {
     throw new Error(await readFunctionError(error));
   }
+
+  return { appleStillConnected: data?.appleStillConnected === true };
 }
 
 /**
