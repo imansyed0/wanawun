@@ -50,8 +50,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Wanwun lets you attach a screenshot when you send feedback.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": false
         }
       ],
       "expo-apple-authentication",
