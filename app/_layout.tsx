@@ -20,6 +20,7 @@ import { QuickAddFab } from '@/src/components/glossary/QuickAddFab';
 import { TutorialOverlay } from '@/src/components/tutorial/TutorialOverlay';
 import { QuickAddGlossarySheet } from '@/src/components/glossary/QuickAddGlossarySheet';
 import { listenForReminderTaps, refreshReminder } from '@/src/services/reminderService';
+import { Colors } from '@/src/constants/theme';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -82,6 +83,11 @@ export default function RootLayout() {
   return <RootLayoutNav />;
 }
 
+const AUTH_HEADER = {
+  headerStyle: { backgroundColor: Colors.background },
+  headerShadowVisible: false,
+} as const;
+
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
@@ -95,7 +101,10 @@ function RootLayoutNav() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <View style={{ flex: 1 }}>
-      <Stack>
+      {/* Back buttons are a plain arrow: otherwise iOS labels them with the
+          previous screen's route name (e.g. "welcome/reminder"), since the
+          welcome screens have no header title. */}
+      <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* First launch: Naani's welcome, then her level, daily-minutes and (phones
@@ -105,8 +114,10 @@ function RootLayoutNav() {
         <Stack.Screen name="welcome/level" options={{ headerShown: false }} />
         <Stack.Screen name="welcome/goal" options={{ headerShown: false }} />
         <Stack.Screen name="welcome/reminder" options={{ headerShown: false }} />
-        <Stack.Screen name="auth/login" options={{ title: 'Sign In' }} />
-        <Stack.Screen name="auth/register" options={{ title: 'Create Account' }} />
+        {/* Solid header in the page colour, so the form doesn't show through
+            iOS's see-through glass header when it scrolls. */}
+        <Stack.Screen name="auth/login" options={{ title: 'Sign In', ...AUTH_HEADER }} />
+        <Stack.Screen name="auth/register" options={{ title: 'Create Account', ...AUTH_HEADER }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
         <Stack.Screen name="game/lobby" options={{ title: 'Find a Game' }} />
         <Stack.Screen name="game/sync/[id]" options={{ headerShown: false }} />
