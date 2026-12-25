@@ -163,8 +163,10 @@ async function prepare(l) {
     attributes: { locale, ...text }, relationships: { appStoreVersion: rel('appStoreVersions', version.id) } })).data;
 
   const review = await get(`appStoreVersions/${version.id}/appStoreReviewDetail`).catch(() => null);
-  if (review) await patch('appStoreReviewDetails', review.id, { notes: l.notes });
-  else await asc('POST', 'appStoreReviewDetails', { type: 'appStoreReviewDetails', attributes: { notes: l.notes },
+  // Apple refuses any edit here until the review contact is filled in, so leave matching notes alone.
+  if (review) {
+    if (review.attributes.notes?.trim() !== l.notes.trim()) await patch('appStoreReviewDetails', review.id, { notes: l.notes });
+  } else await asc('POST', 'appStoreReviewDetails', { type: 'appStoreReviewDetails', attributes: { notes: l.notes },
     relationships: { appStoreVersion: rel('appStoreVersions', version.id) } });
 
   const sets = await get(`appStoreVersionLocalizations/${loc.id}/appScreenshotSets`);
