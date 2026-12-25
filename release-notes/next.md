@@ -32,6 +32,8 @@ The feedback button is back, for good, without the beta label. Tap it at the top
 
 Naani now asks whether we may see how you use the app. Nothing is sent unless you say yes, and it never includes your name, words or recordings.
 
+The top of a lesson is fixed on iPhone: the audio player no longer sits behind the title and back button, and the clock stays readable in dark mode.
+
 Things worth trying:
 • Go to Profile and turn "Share how I use the app" on and off. It should remember your choice after you close the app.
 • Flashcards: reveal a card, then swipe it right for Good or left for Again. The play button on the card should still work.
