@@ -125,6 +125,14 @@ async function prepare(l) {
   const build = await findBuild();
   let version = await findVersion();
   if (!version) {
+    // Apple starts every new app with an empty "1.0" and allows one draft at a time, so reuse it.
+    version = (await get(`apps/${APP}/appStoreVersions?filter[platform]=IOS&limit=20`)).find((v) => EDITABLE.includes(stateOf(v)));
+    if (version) {
+      say(`Renaming draft ${version.attributes.versionString} to ${VERSION}`);
+      await patch('appStoreVersions', version.id, { versionString: VERSION });
+    }
+  }
+  if (!version) {
     version = (await asc('POST', 'appStoreVersions', {
       type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: VERSION }, relationships: { app: rel('apps', APP) },
     })).data;
