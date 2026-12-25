@@ -36,7 +36,7 @@ export type AnalyticsEvent =
   | { name: 'practice_finished' }
   | { name: 'flashcard_reviewed' };
 
-const KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY?.trim() ?? '';
+const KEY = process.env.EXPO_PUBLIC_POSTHOG_API_KEY?.trim() ?? '';
 const HOST = (process.env.EXPO_PUBLIC_POSTHOG_HOST?.trim() || 'https://eu.i.posthog.com').replace(/\/+$/, '');
 
 /** False when the app was built without a PostHog key: no question, no switch, no events. */
