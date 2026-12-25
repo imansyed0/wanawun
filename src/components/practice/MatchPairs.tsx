@@ -81,7 +81,7 @@ export function MatchPairs({ pairs, onDone, onSayWord }: MatchPairsProps) {
     const isWrong = wrong && (side === 'k' ? wrong.k : wrong.e) === word.key;
     const label = side === 'k' ? word.kashmiri : word.english;
     return (
-      <Animated.View key={`${side}-${word.key}`} style={isWrong ? { transform: [{ translateX }] } : undefined}>
+      <Animated.View key={`${side}-${word.key}`} style={[styles.cell, isWrong && { transform: [{ translateX }] }]}>
         <Pressable
           onPress={() => choose(side, word.key)}
           disabled={isMatched}
@@ -100,7 +100,6 @@ export function MatchPairs({ pairs, onDone, onSayWord }: MatchPairsProps) {
               side === 'k' ? styles.kashmiri : styles.english,
               isMatched && styles.textMatched,
             ]}
-            numberOfLines={2}
           >
             {label}
           </Text>
@@ -110,23 +109,32 @@ export function MatchPairs({ pairs, onDone, onSayWord }: MatchPairsProps) {
   };
 
   return (
-    <View style={styles.columns}>
-      <View style={styles.column}>{left.map((w) => tile('k', w))}</View>
-      <View style={styles.column}>{right.map((w) => tile('e', w))}</View>
+    <View style={styles.rows}>
+      {/* Row by row, so a tile that grows for a long phrase takes its neighbour
+          with it and the two columns stay level. */}
+      {left.map((word, i) => (
+        <View key={word.key} style={styles.row}>
+          {tile('k', word)}
+          {tile('e', right[i])}
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  columns: {
+  rows: {
+    gap: Spacing.sm,
+  },
+  row: {
     flexDirection: 'row',
     gap: Spacing.sm,
   },
-  column: {
+  cell: {
     flex: 1,
-    gap: Spacing.sm,
   },
   tile: {
+    flexGrow: 1,
     minHeight: 56,
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
@@ -155,7 +163,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceLight,
     borderBottomWidth: 2,
   },
+  // The full width of the tile, not just the text's own: iPhones can measure a
+  // phrase as one line, then wrap its last word out of sight.
   kashmiri: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.kashmiri,
     fontSize: FontSize.md,
     lineHeight: LineHeight.kashmiri(FontSize.md),
@@ -163,6 +174,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   english: {
+    alignSelf: 'stretch',
     fontFamily: FontFamily.bodySemi,
     fontSize: FontSize.sm,
     lineHeight: LineHeight.body(FontSize.sm),

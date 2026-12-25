@@ -188,6 +188,11 @@ export async function addGlossaryWord(
   };
 }
 
+/** Quote a value for a PostgREST or() filter, where , ( ) and " are syntax. */
+function quoteFilterValue(value: string): string {
+  return `"${value.replace(/[\\"]/g, '\\$&')}"`;
+}
+
 export async function deleteGlossaryWord(
   userId: string,
   word: Pick<WordEntry, 'id' | 'kashmiri' | 'english'>
@@ -200,8 +205,10 @@ export async function deleteGlossaryWord(
   if (word.id.startsWith('lesson-vocab:')) {
     query = query.eq('id', word.id.replace('lesson-vocab:', ''));
   } else {
+    const kashmiri = quoteFilterValue(word.kashmiri);
+    const english = quoteFilterValue(word.english);
     query = query.or(
-      `word_id.eq.${word.id},and(kashmiri.eq.${word.kashmiri},english.eq.${word.english})`
+      `word_id.eq.${word.id},and(kashmiri.eq.${kashmiri},english.eq.${english})`
     );
   }
 

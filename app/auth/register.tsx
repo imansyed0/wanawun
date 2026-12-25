@@ -84,7 +84,7 @@ export default function RegisterScreen() {
         return;
       }
       if (result.alreadyRegistered) {
-        setError('An account with this email already exists. Sign in instead, or use "Forgot Password?" on the sign-in screen.');
+        setError('An account with this email already exists. Sign in instead, or use "Forgot your password?" on the sign-in screen.');
         return;
       }
       setAwaitingConfirmation(true);

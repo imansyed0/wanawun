@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import type { AudioRecorder } from 'expo-audio';
 import {
   KeyboardAvoidingView,
@@ -21,6 +21,7 @@ import { noteActivity } from '@/src/services/progressService';
 import {
   linkAudioToWord,
   playAudio,
+  recordingStartMessage,
   releaseRecording,
   startRecording,
   stopAudio,
@@ -90,6 +91,7 @@ export function QuickAddGlossarySheet() {
   // Optional pronunciation (WAN-54): recorded locally, previewed, then
   // uploaded and linked to the word once it's been added.
   const recorderRef = useRef<AudioRecorder | null>(null);
+  const englishInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [recordingState, setRecordingState] = useState<'idle' | 'recording' | 'recorded'>('idle');
   const [recordingUri, setRecordingUri] = useState<string | null>(null);
   const [isPlayingRecording, setIsPlayingRecording] = useState(false);
@@ -134,11 +136,7 @@ export function QuickAddGlossarySheet() {
       setRecordingState('recording');
     } catch (e: any) {
       console.error('Quick add recording start error:', e);
-      setRecordingError(
-        /permission/i.test(e?.message ?? '')
-          ? 'Allow microphone access to record how the word sounds.'
-          : "Couldn't start recording. Please try again."
-      );
+      setRecordingError(recordingStartMessage(e));
     }
   };
 
@@ -347,6 +345,8 @@ export function QuickAddGlossarySheet() {
                   autoCapitalize="none"
                   autoFocus
                   returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => englishInputRef.current?.focus()}
                 />
                 {user ? (
                   <View style={styles.pronunciationControls}>
@@ -395,6 +395,7 @@ export function QuickAddGlossarySheet() {
                 ) : null}
               </View>
               <TextInput
+                ref={englishInputRef}
                 style={styles.input}
                 placeholder="English"
                 placeholderTextColor={Colors.textLight}
@@ -595,6 +596,9 @@ const styles = StyleSheet.create({
   },
   inputFlex: {
     flex: 1,
+    // Without this a web input keeps its natural width and pushes the record
+    // button out of the card.
+    minWidth: 0,
   },
   pronunciationControls: {
     flexDirection: 'row',

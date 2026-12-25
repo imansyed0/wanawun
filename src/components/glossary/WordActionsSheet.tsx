@@ -20,6 +20,8 @@ interface WordActionsSheetProps {
   /** Offer delete: signed-in words, plus pending words that only live on this device. */
   canDelete: boolean;
   deleting: boolean;
+  /** Why the last delete didn't go through, shown above the buttons to retry. */
+  deleteError?: string | null;
   onClose: () => void;
   onReRecord: () => void;
   onDelete: () => void;
@@ -35,6 +37,7 @@ export function WordActionsSheet({
   canReRecord,
   canDelete,
   deleting,
+  deleteError,
   onClose,
   onReRecord,
   onDelete,
@@ -62,6 +65,11 @@ export function WordActionsSheet({
             It comes out of your glossary, along with any recording you made of it.
             This can&rsquo;t be undone.
           </Text>
+          {deleteError && !deleting ? (
+            <Text style={styles.deleteError} accessibilityLiveRegion="polite">
+              {deleteError}
+            </Text>
+          ) : null}
           {deleting ? (
             <ActivityIndicator color={Colors.wrong} style={styles.confirmSpinner} />
           ) : (
@@ -112,6 +120,12 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     lineHeight: LineHeight.body(FontSize.md),
     color: Colors.textSecondary,
+  },
+  deleteError: {
+    fontSize: FontSize.sm,
+    lineHeight: LineHeight.body(FontSize.sm),
+    color: Colors.wrong,
+    marginTop: Spacing.sm,
   },
   actions: {
     gap: Spacing.sm,

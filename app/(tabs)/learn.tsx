@@ -13,9 +13,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AudioRecorder } from 'expo-audio';
 import { useFocusEffect } from 'expo-router';
+import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { ScreenHeaderDecoration } from '@/src/components/ui/KashmiriPattern';
 import { Colors, FontFamily, FontSize, LineHeight, Spacing, BorderRadius } from '@/src/constants/theme';
+import { matchesWordSearch } from '@/src/lib/dictionary';
 import { deleteGlossaryWord, invalidateWordCache } from '@/src/services/wordService';
 import { isPendingWordId, removePendingGlossaryWord } from '@/src/services/pendingGlossaryService';
 // Starter words for the level the learner picked when Naani asked.
@@ -30,7 +32,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
-import { playAudio, stopAudio, startRecording, stopAndUploadRecording, linkAudioToWord } from '@/src/services/audioService';
+import {
+  discardRecording,
+  linkAudioToWord,
+  playAudio,
+  recordingStartMessage,
+  startRecording,
+  stopAndUploadRecording,
+  stopAudio,
+} from '@/src/services/audioService';
 import { PlayButton, RecordButton, RecordingTimer } from '@/src/components/ui/RecordControls';
 import { WordActionsSheet } from '@/src/components/glossary/WordActionsSheet';
 import { useAuth } from '@/src/hooks/useAuth';
@@ -84,6 +94,7 @@ export default function LearnScreen() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortKey>('added');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const { user } = useAuth();
   // The one tour step that tells them a word row can be tapped.
   const tourPointingAtWords = useTutorialStore(
@@ -99,6 +110,10 @@ export default function LearnScreen() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const recordingRef = useRef<AudioRecorder | null>(null);
+  const focusedRef = useRef(false);
+  // Why the last play or record didn't work; the next one clears it.
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   // The word whose options sheet is open. Held by id so the sheet always reads
   // the live entry — a fresh recording has to show up as "record again".
   const [actionsWordId, setActionsWordId] = useState<string | null>(null);
@@ -109,10 +124,12 @@ export default function LearnScreen() {
       // Brand-new learners get a few personalised starter words, once.
       const data = await getGlossaryWordsWithStarters(user?.id);
       setWords(data);
+      setLoadFailed(false);
       // So Naani's tour only takes credit for the starter words if they landed.
       useTutorialStore.getState().setGlossaryCount(data.length);
     } catch {
       // Keep the existing list if the refresh fails.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -124,22 +141,29 @@ export default function LearnScreen() {
     }, [loadWords])
   );
 
-  // Clear the search (and dismiss the keyboard) whenever the user leaves the tab.
+  // Clear the search (and dismiss the keyboard) whenever the user leaves the
+  // tab, and stop the microphone: the tab stays mounted, so a recording would
+  // otherwise carry on out of sight.
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       return () => {
+        focusedRef.current = false;
         setSearch('');
+        setAudioError(null);
         Keyboard.dismiss();
+        const recording = recordingRef.current;
+        if (recording) {
+          recordingRef.current = null;
+          setRecordingId(null);
+          void discardRecording(recording);
+        }
       };
     }, [])
   );
 
   const filtered = sortWords(
-    words.filter(
-      (w) =>
-        w.kashmiri.toLowerCase().includes(search.toLowerCase()) ||
-        w.english.toLowerCase().includes(search.toLowerCase())
-    ),
+    words.filter((w) => matchesWordSearch(w, search)),
     sort
   );
 
@@ -169,25 +193,34 @@ export default function LearnScreen() {
       setPlayingId(null);
       return;
     }
+    const failed = () =>
+      setAudioError("Couldn't play that recording. Check your connection and try again.");
+    setAudioError(null);
     setPlayingId(word.id);
     try {
       await playAudio(word.audio_url, {
         onFinish: () => setPlayingId(null),
+        onError: failed,
       });
     } catch (e) {
       console.error('Playback error:', e);
       setPlayingId(null);
+      failed();
     }
   }, [playingId]);
 
   const handleRecord = useCallback(async (word: WordEntry) => {
     if (!user?.id) return;
+    setAudioError(null);
 
     // If already recording this word, stop and save
     if (recordingId === word.id && recordingRef.current) {
+      const finished = recordingRef.current;
+      // Being saved now, so leaving the tab must not throw it away.
+      recordingRef.current = null;
       setSavingId(word.id);
       try {
-        const url = await stopAndUploadRecording(recordingRef.current, user.id, word.id);
+        const url = await stopAndUploadRecording(finished, user.id, word.id);
         // Update local state
         setWords((prev) =>
           prev.map((w) => (w.id === word.id ? { ...w, audio_url: url } : w))
@@ -200,8 +233,8 @@ export default function LearnScreen() {
         }
       } catch (e: any) {
         console.error('Recording save error:', e);
+        setAudioError("Couldn't save that recording. Please try again.");
       } finally {
-        recordingRef.current = null;
         setRecordingId(null);
         setSavingId(null);
       }
@@ -212,14 +245,21 @@ export default function LearnScreen() {
     try {
       // Stop any existing recording first
       if (recordingRef.current) {
-        await recordingRef.current.stop();
+        const previous = recordingRef.current;
         recordingRef.current = null;
+        await discardRecording(previous);
       }
       const recording = await startRecording();
+      if (!focusedRef.current) {
+        // They switched tabs while the microphone was starting up.
+        await discardRecording(recording);
+        return;
+      }
       recordingRef.current = recording;
       setRecordingId(word.id);
     } catch (e: any) {
       console.error('Recording start error:', e);
+      setAudioError(recordingStartMessage(e));
       setRecordingId(null);
     }
   }, [recordingId, user?.id]);
@@ -228,6 +268,7 @@ export default function LearnScreen() {
     if (!user?.id && !isPendingWordId(word.id)) return;
 
     setDeletingId(word.id);
+    setDeleteError(null);
     try {
       if (isPendingWordId(word.id)) {
         await removePendingGlossaryWord(word.id);
@@ -239,6 +280,7 @@ export default function LearnScreen() {
       setActionsWordId(null);
     } catch (error) {
       console.error('Glossary delete error:', error);
+      setDeleteError("Couldn't delete this word. Check your connection and try again.");
     } finally {
       setDeletingId(null);
     }
@@ -269,7 +311,10 @@ export default function LearnScreen() {
               inside a pressable row renders a button inside a button on web. */}
           <Pressable
             style={({ pressed }) => [styles.wordMain, pressed && styles.wordRowPressed]}
-            onPress={() => setActionsWordId(item.id)}
+            onPress={() => {
+              setDeleteError(null);
+              setActionsWordId(item.id);
+            }}
             // Mid-record and mid-save, the row's own controls are the only thing to touch.
             disabled={!hasOptions || isRecording || isSaving}
             accessibilityRole="button"
@@ -365,6 +410,12 @@ export default function LearnScreen() {
           </View>
         </TouchableWithoutFeedback>
 
+        {audioError ? (
+          <Text style={styles.audioError} accessibilityLiveRegion="polite">
+            {audioError}
+          </Text>
+        ) : null}
+
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}
@@ -373,11 +424,23 @@ export default function LearnScreen() {
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
-            <Text style={styles.emptyText}>
-              {loading
-                ? 'Loading glossary...'
-                : 'Your glossary is empty. Start working through lessons and adding vocabulary to build it up.'}
-            </Text>
+            words.length > 0 ? (
+              <Text style={styles.emptyText}>{`No words match \u201C${search.trim()}\u201D.`}</Text>
+            ) : loading ? (
+              <Text style={styles.emptyText}>Loading glossary...</Text>
+            ) : loadFailed ? (
+              <View style={styles.loadFailed}>
+                <Text style={styles.emptyText}>
+                  Couldn&apos;t load your glossary. Check your connection and try again.
+                </Text>
+                <Button title="Try again" variant="outline" onPress={loadWords} />
+              </View>
+            ) : (
+              <Text style={styles.emptyText}>
+                Your glossary is empty. Start working through lessons and adding vocabulary to
+                build it up.
+              </Text>
+            )
           }
         />
         {/* The + to add a word is the app-wide QuickAddFab (root layout). */}
@@ -387,6 +450,7 @@ export default function LearnScreen() {
           canReRecord={!!actionsWord?.audio_url && !!user?.id}
           canDelete={!!actionsWord && (!!user?.id || isPendingWordId(actionsWord.id))}
           deleting={!!actionsWord && deletingId === actionsWord.id}
+          deleteError={deleteError}
           onClose={() => setActionsWordId(null)}
           onReRecord={() => {
             // The recording UI is the row's own timer and stop button, so get out of the way.
@@ -594,6 +658,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FontFamily.bodyBold,
     lineHeight: 18,
+  },
+  audioError: {
+    color: Colors.wrong,
+    fontSize: FontSize.sm,
+    lineHeight: LineHeight.body(FontSize.sm),
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.sm,
+  },
+  loadFailed: {
+    alignItems: 'center',
+    gap: Spacing.md,
   },
   emptyText: {
     textAlign: 'center',

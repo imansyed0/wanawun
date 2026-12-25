@@ -60,6 +60,8 @@ import {
 } from '@/src/services/lessonService';
 import {
   playAudio,
+  discardRecording,
+  recordingStartMessage,
   stopAudio,
   onPauseAllAudio,
   startRecording as startAudioRecording,
@@ -204,6 +206,8 @@ export default function LessonPlayerScreen() {
   // Vocab recording
   const [vocabPlayingId, setVocabPlayingId] = useState<string | null>(null);
   const [vocabRecordingId, setVocabRecordingId] = useState<string | null>(null);
+  // Why the last play, record or delete on the words tab didn't work.
+  const [vocabError, setVocabError] = useState<string | null>(null);
   const [vocabSavingId, setVocabSavingId] = useState<string | null>(null);
   const vocabRecordingRef = useRef<AudioRecorder | null>(null);
 
@@ -334,6 +338,13 @@ export default function LessonPlayerScreen() {
         void stopLessonAudio(true);
         void stopAudio();
         setVocabPlayingId(null);
+        setKachruVocabPlaying(null);
+        const recording = vocabRecordingRef.current;
+        if (recording) {
+          vocabRecordingRef.current = null;
+          setVocabRecordingId(null);
+          void discardRecording(recording);
+        }
       };
     }, [stopLessonAudio])
   );
@@ -499,6 +510,16 @@ export default function LessonPlayerScreen() {
     markLessonDoneIfEarned();
   }, [markLessonDoneIfEarned, listenedClips]);
 
+  // Credit a clip towards the lesson, the first time it's heard.
+  const creditClip = useCallback((filename: string) => {
+    if (!courseId || !lessonId || listenedClipsRef.current.has(filename)) return;
+    const updated = new Set(listenedClipsRef.current).add(filename);
+    listenedClipsRef.current = updated;
+    listenedThisVisitRef.current = true;
+    setListenedClips(updated);
+    markClipListened(user?.id, courseId, lessonId, filename).catch(console.error);
+  }, [courseId, lessonId, user?.id]);
+
   const onPlaybackStatusUpdate = useCallback((status: AudioStatus, clipIdx: number, sound: AudioPlayer) => {
     if (!status.isLoaded) {
       // On web, expo-audio reports isLoaded:false only from the media
@@ -534,18 +555,9 @@ export default function LessonPlayerScreen() {
       }
       setIsPlaying(false);
 
-      if (courseId && lessonId && clips[clipIdx]) {
-        const finishedFilename = clips[clipIdx].filename;
-        // Normally already recorded when the clip started; this catches a clip
-        // that began before that record could be written.
-        if (!listenedClipsRef.current.has(finishedFilename)) {
-          const updated = new Set(listenedClipsRef.current).add(finishedFilename);
-          listenedClipsRef.current = updated;
-          listenedThisVisitRef.current = true;
-          setListenedClips(updated);
-          markClipListened(user?.id, courseId, lessonId, finishedFilename).catch(console.error);
-        }
-      }
+      // Normally already recorded when the clip started; this catches a clip
+      // that began before that record could be written.
+      if (clips[clipIdx]) creditClip(clips[clipIdx].filename);
 
       markLessonDoneIfEarned();
 
@@ -564,7 +576,7 @@ export default function LessonPlayerScreen() {
         router.dismissTo(`/lessons/${courseId}`);
       }
     }
-  }, [clips, markLessonDoneIfEarned, courseId, lessonId, router, user?.id]);
+  }, [clips, creditClip, markLessonDoneIfEarned, courseId, router]);
 
   const playClip = useCallback(async (idx: number) => {
     setError('');
@@ -573,6 +585,7 @@ export default function LessonPlayerScreen() {
     try {
       await stopAudio();
       setVocabPlayingId(null);
+      setKachruVocabPlaying(null);
       await stopLessonAudio(false, false);
 
       playbackSessionRef.current += 1;
@@ -618,16 +631,7 @@ export default function LessonPlayerScreen() {
 
       // Credit the clip as soon as it starts, not when it plays out: the tick
       // on the lesson list is for having started, not for sitting to the end.
-      if (courseId && lessonId && clips[idx]) {
-        const startedFilename = clips[idx].filename;
-        if (!listenedClipsRef.current.has(startedFilename)) {
-          const nowListened = new Set(listenedClipsRef.current).add(startedFilename);
-          listenedClipsRef.current = nowListened;
-          listenedThisVisitRef.current = true;
-          setListenedClips(nowListened);
-          markClipListened(user?.id, courseId, lessonId, startedFilename).catch(console.error);
-        }
-      }
+      if (clips[idx]) creditClip(clips[idx].filename);
 
       sound.addListener('playbackStatusUpdate', (status) => {
         if (playbackSessionRef.current !== sessionId || soundRef.current !== sound) {
@@ -656,7 +660,7 @@ export default function LessonPlayerScreen() {
         setIsLoading(false);
       }
     }
-  }, [clips, lesson.audioBaseUrl, onPlaybackStatusUpdate, stopLessonAudio, courseId, lessonId]);
+  }, [clips, creditClip, lesson.audioBaseUrl, onPlaybackStatusUpdate, stopLessonAudio, courseId, lessonId]);
 
   const togglePlayPause = async () => {
     const sound = soundRef.current;
@@ -783,12 +787,15 @@ export default function LessonPlayerScreen() {
     }
     try {
       await stopLessonAudio();
+      setError('');
       setVocabPlayingId(null);
       setKachruVocabPlaying(audioFilename);
       useQuickAddStore.getState().nudgeAddButton();
       await playAudio(resolveCourseAudioUrl(lesson.audioBaseUrl + audioFilename), {
         onFinish: () => setKachruVocabPlaying(null),
+        onError: () => setError("This recording isn't available."),
       });
+      creditClip(audioFilename);
     } catch (e) {
       console.error('Kachru vocab playback error:', e);
       setKachruVocabPlaying(null);
@@ -802,26 +809,36 @@ export default function LessonPlayerScreen() {
       setVocabPlayingId(null);
       return;
     }
+    const failed = () =>
+      setVocabError("Couldn't play that recording. Check your connection and try again.");
+    setVocabError(null);
+    setKachruVocabPlaying(null);
     setVocabPlayingId(entry.id);
     try {
       await stopLessonAudio();
       await playAudio(entry.audio_url, {
         onFinish: () => setVocabPlayingId(null),
+        onError: failed,
       });
     } catch (e) {
       console.error('Vocab playback error:', e);
       setVocabPlayingId(null);
+      failed();
     }
   };
 
   const handleVocabRecord = async (entry: LessonVocabEntry) => {
     if (!user?.id || !entry.word_id) return;
+    setVocabError(null);
 
     // If already recording this entry, stop and save
     if (vocabRecordingId === entry.id && vocabRecordingRef.current) {
+      const finished = vocabRecordingRef.current;
+      // Being saved now, so leaving the lesson must not throw it away.
+      vocabRecordingRef.current = null;
       setVocabSavingId(entry.id);
       try {
-        const url = await stopAndUploadRecording(vocabRecordingRef.current, user.id, entry.word_id);
+        const url = await stopAndUploadRecording(finished, user.id, entry.word_id);
         // Update local vocab state with new audio URL
         setVocab((prev) =>
           prev.map((v) => (v.id === entry.id ? { ...v, audio_url: url } : v))
@@ -834,8 +851,8 @@ export default function LessonPlayerScreen() {
         }
       } catch (e: any) {
         console.error('Vocab recording save error:', e);
+        setVocabError("Couldn't save that recording. Please try again.");
       } finally {
-        vocabRecordingRef.current = null;
         setVocabRecordingId(null);
         setVocabSavingId(null);
       }
@@ -847,15 +864,18 @@ export default function LessonPlayerScreen() {
       await stopLessonAudio();
       await stopAudio();
       setVocabPlayingId(null);
+      setKachruVocabPlaying(null);
       if (vocabRecordingRef.current) {
-        await vocabRecordingRef.current.stop();
+        const previous = vocabRecordingRef.current;
         vocabRecordingRef.current = null;
+        await discardRecording(previous);
       }
       const recording = await startAudioRecording();
       vocabRecordingRef.current = recording;
       setVocabRecordingId(entry.id);
     } catch (e: any) {
       console.error('Vocab recording start error:', e);
+      setVocabError(recordingStartMessage(e));
       setVocabRecordingId(null);
     }
   };
@@ -866,8 +886,14 @@ export default function LessonPlayerScreen() {
   }, []);
 
   const handleDeleteVocab = async (entry: LessonVocabEntry) => {
-    await deleteLessonVocab(entry.id);
-    setVocab((prev) => prev.filter((v) => v.id !== entry.id));
+    setVocabError(null);
+    try {
+      await deleteLessonVocab(entry.id);
+      setVocab((prev) => prev.filter((v) => v.id !== entry.id));
+    } catch (e) {
+      console.error('Vocab delete error:', e);
+      setVocabError("Couldn't delete that word. Check your connection and try again.");
+    }
   };
 
   const displayPosition = scrubPosition ?? position;
@@ -1744,6 +1770,12 @@ export default function LessonPlayerScreen() {
 
 
 
+              {vocabError ? (
+                <Text style={styles.vocabError} accessibilityLiveRegion="polite">
+                  {vocabError}
+                </Text>
+              ) : null}
+
               {vocab.length === 0 ? (
                 <Text style={styles.emptyVocab}>
                   No words/phrases yet. Tap the + button to add what you hear in this lesson.
@@ -2231,6 +2263,11 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     lineHeight: LineHeight.body(FontSize.sm),
     color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+  },
+  vocabError: {
+    fontSize: FontSize.sm,
+    color: Colors.wrong,
     marginBottom: Spacing.sm,
   },
   vocabWarning: {

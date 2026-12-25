@@ -50,14 +50,11 @@ function titleLineOffset(tab: string | undefined, windowHeight: number): number 
         windowHeight < 820 ? Spacing.sm : Spacing.md,
         LineHeight.heading(windowHeight < 760 ? FontSize.xl : FontSize.xxl)
       );
-    case 'play':
-      // A centred hero title inside a padded ScrollView.
-      return centredOn(Spacing.lg + Spacing.xl, LineHeight.heading(FontSize.title));
     case 'profile':
       // Profile leads with the avatar rather than a line of type.
       return centredOn(Spacing.lg + Spacing.lg, PROFILE_AVATAR_SIZE);
     default:
-      // learn and lessons: a title at the top of a SafeAreaView header.
+      // learn, lessons and play: a title at the top of a padded header.
       return centredOn(Spacing.lg, LineHeight.heading(FontSize.xxl));
   }
 }
