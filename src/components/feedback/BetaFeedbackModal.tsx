@@ -34,23 +34,14 @@ interface BetaFeedbackModalProps {
 }
 
 /**
- * Beta feedback popout: a text box everyone can type into, which we write to
- * Supabase. iOS testers are on TestFlight, which also turns any screenshot
- * into a message to us, so they get a one-line tip about that as well. It's
- * an extra, not the only way: some things are easier to type than to show.
- * Android and web have no TestFlight, so they get an "Attach a screenshot"
- * button instead, which uploads the picked image with the feedback.
- *
- * TEMPORARY (beta only): delete this file when the beta ends.
+ * Feedback popout: a text box everyone can type into, which we write to
+ * Supabase. Android and web can also attach a screenshot.
  */
 export function BetaFeedbackModal({ visible, onClose }: BetaFeedbackModalProps) {
   return <FeedbackForm visible={visible} onClose={onClose} />;
 }
 
-// TestFlight's screenshot feedback only exists in the iOS beta build.
-const SHOW_SCREENSHOT_TIP = Platform.OS === 'ios';
-// Everywhere else, testers can attach an image from their photos instead.
-const SHOW_ATTACH = !SHOW_SCREENSHOT_TIP;
+const SHOW_ATTACH = Platform.OS !== 'ios';
 
 function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
   const [feedback, setFeedback] = useState('');
@@ -126,13 +117,9 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
           <View style={styles.wrap}>
             <Card style={styles.card}>
               <View style={styles.header}>
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>BETA</Text>
-                </View>
+                <Text style={styles.title}>Tell us your feedback</Text>
                 <CloseButton onPress={handleClose} disabled={sending} />
               </View>
-
-              <Text style={styles.title}>Tell us your feedback</Text>
 
               {sent ? (
                 <>
@@ -141,12 +128,6 @@ function FeedbackForm({ visible, onClose }: BetaFeedbackModalProps) {
                 </>
               ) : (
                 <>
-                  {SHOW_SCREENSHOT_TIP ? (
-                    <Text style={styles.tip}>
-                      Easier to show us? Take a screenshot anywhere in the app
-                      and TestFlight will offer to send it to us with a note.
-                    </Text>
-                  ) : null}
                   <TextInput
                     style={styles.input}
                     placeholder="What’s on your mind?"
@@ -244,18 +225,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  badge: {
-    backgroundColor: Colors.secondary,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-  },
-  badgeText: {
-    fontSize: FontSize.xs,
-    fontFamily: FontFamily.bodyBold,
-    color: '#fff',
-    letterSpacing: 1,
-  },
   closeButton: {
     width: 32,
     height: 32,
@@ -274,7 +243,7 @@ const styles = StyleSheet.create({
     lineHeight: LineHeight.heading(FontSize.xl),
     fontFamily: FontFamily.heading,
     color: Colors.primaryDark,
-    marginTop: Spacing.xs,
+    flexShrink: 1,
   },
   input: {
     minHeight: 110,
@@ -287,15 +256,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     fontSize: FontSize.md,
     color: Colors.text,
-  },
-  tip: {
-    fontSize: FontSize.sm,
-    lineHeight: LineHeight.body(FontSize.sm),
-    color: Colors.textSecondary,
-    backgroundColor: Colors.surfaceLight,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
   },
   attached: {
     flexDirection: 'row',

@@ -9,14 +9,14 @@ import { useQuickAddStore } from '@/src/stores/quickAddStore';
 import { useTutorialStore } from '@/src/stores/tutorialStore';
 
 /**
- * Master switch for the whole beta feedback feature. Flip to false to turn it
- * off everywhere without touching anything else.
+ * Master switch for in-app feedback. Flip to false to turn it off everywhere
+ * without touching anything else.
  *
- * When the beta ends, delete: this folder (src/components/feedback/),
- * src/services/betaFeedbackService.ts, the import + <BetaFeedbackButton /> in
- * app/_layout.tsx, and the public.beta_feedback table (migration 011).
+ * It began as a beta-only feature and now stays for good. Only the code still
+ * says "beta": keep the word, and TestFlight, out of anything people can see,
+ * because Apple rejects App Store apps that present themselves as betas.
  */
-export const BETA_FEEDBACK_ENABLED: boolean = false;
+export const BETA_FEEDBACK_ENABLED: boolean = true;
 
 // Route groups whose own top-right is taken, or where a floating button would
 // sit on a native stack header: the lesson player's "koshur.org ↗" link, the
@@ -60,12 +60,9 @@ function titleLineOffset(tab: string | undefined, windowHeight: number): number 
 }
 
 /**
- * Temporary beta-test button, sitting on each screen's title line at the right
+ * Feedback button, sitting on each screen's title line at the right
  * and mounted once in the root layout so it follows people across tabs. It
- * opens a box to type in; iOS testers also get a tip about TestFlight's
- * screenshot feedback.
- *
- * TEMPORARY (beta only): see BETA_FEEDBACK_ENABLED above.
+ * opens a box to type in.
  */
 export function BetaFeedbackButton() {
   const segments = useSegments() as string[];
@@ -99,7 +96,7 @@ export function BetaFeedbackButton() {
           style={({ pressed }) => [styles.button, { top }, pressed && styles.buttonPressed]}
           onPress={() => setOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel="Share feedback about the beta"
+          accessibilityLabel="Share feedback"
           hitSlop={8}
         >
           <SymbolView
