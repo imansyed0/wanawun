@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -21,7 +21,7 @@ import {
   usePreventRemove,
   useRouter,
 } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   createAudioPlayer,
   setAudioModeAsync,
@@ -94,6 +94,7 @@ export default function LessonPlayerScreen() {
     lessonId: string;
   }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { user } = useAuth();
 
@@ -125,20 +126,6 @@ export default function LessonPlayerScreen() {
   );
   const lessonImageBaseUrl = lesson?.imageBaseUrl;
 
-  useLayoutEffect(() => {
-    if (!course || !lesson) return;
-
-    navigation.setOptions({
-      title: lesson.title,
-      headerTitle: () => <Text style={styles.headerLinkText}>{lesson.title}</Text>,
-      headerRight: () =>
-        lesson.pageUrl ? (
-          <ExternalLink href={lesson.pageUrl} style={styles.headerAction}>
-            <Text style={styles.headerActionText}>koshur.org {'\u2197'}</Text>
-          </ExternalLink>
-        ) : null,
-    });
-  }, [course, lesson, navigation]);
 
   // Audio
   const soundRef = useRef<AudioPlayer | null>(null);
@@ -416,6 +403,14 @@ export default function LessonPlayerScreen() {
   if (!course || !lesson) {
     return (
       <SafeAreaView style={styles.container}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/lessons'))}
+          style={styles.topBarBack}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <Text style={styles.topBarBackText}>{'\u2190'}</Text>
+        </Pressable>
         <Text style={styles.errorText}>Lesson not found</Text>
       </SafeAreaView>
     );
@@ -1016,6 +1011,30 @@ export default function LessonPlayerScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
+      {/* The screen draws its own top bar instead of the native one: on recent
+          iPhones the native bar floated over the player and squashed the
+          back button, title and player together under the status bar. */}
+      <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
+        <Pressable
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace(`/lessons/${courseId}`)
+          }
+          style={styles.topBarBack}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <Text style={styles.topBarBackText}>{'\u2190'}</Text>
+        </Pressable>
+        <Text style={[styles.headerLinkText, styles.topBarTitle]} numberOfLines={1}>
+          {lesson.title}
+        </Text>
+        {lesson.pageUrl ? (
+          <ExternalLink href={lesson.pageUrl} style={styles.headerAction}>
+            <Text style={styles.headerActionText}>koshur.org {'\u2197'}</Text>
+          </ExternalLink>
+        ) : null}
+      </View>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1867,6 +1886,19 @@ export default function LessonPlayerScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    backgroundColor: Colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  topBarBack: { paddingHorizontal: Spacing.xs },
+  topBarBackText: { fontSize: 24, color: Colors.primaryDark },
+  topBarTitle: { flex: 1, minWidth: 0 },
   headerLinkText: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.bodyBold,
