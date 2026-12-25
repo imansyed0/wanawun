@@ -67,6 +67,45 @@ export function foldKashmiri(text: string): string {
     .trim();
 }
 
+// Letters in the dictionary's spellings that a phone keyboard can't type, by
+// the letter a learner would reach for instead.
+const TYPED_AS: Record<string, string> = {
+  '\u0254': 'o', // ɔ, as in dɔd
+  '\u025B': 'e', // ɛ
+  '\u03B9': 'i', // ι, as in batι
+  '\u0269': 'i', // ɩ
+  '\u0268': 'i', // ɨ
+  '\u01DD': 'i', // ǝ
+  '\u02B0': 'h', // ʰ
+  '\u02B8': 'y', // ʸ
+  '\u207F': 'n', // ⁿ
+  '\u014B': 'n', // ŋ
+};
+const UNTYPEABLE = new RegExp(`[${Object.keys(TYPED_AS).join('')}]`, 'g');
+
+/** Looser than foldKashmiri: for searching, never for matching two words up. */
+function foldForSearch(text: string): string {
+  return foldKashmiri(text)
+    .replace(UNTYPEABLE, (letter) => TYPED_AS[letter])
+    .replace(/([csz])h/g, '$1'); // š is typed "sh", and c is as often typed "ch"
+}
+
+/**
+ * Whether a glossary word matches what was typed in a search box. Kashmiri is
+ * matched on plain letters too, so "dod" finds dɔd and "shur" finds šur.
+ */
+export function matchesWordSearch(
+  word: { kashmiri: string; english: string },
+  query: string
+): boolean {
+  const typed = query.trim().toLowerCase();
+  if (!typed) return true;
+  if (word.english.toLowerCase().includes(typed)) return true;
+  if (word.kashmiri.toLowerCase().includes(typed)) return true;
+  const folded = foldForSearch(typed);
+  return folded.length > 0 && foldForSearch(word.kashmiri).includes(folded);
+}
+
 let index: Map<string, DictionaryEntry> | null = null;
 
 function addEntry(

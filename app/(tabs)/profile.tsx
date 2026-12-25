@@ -30,7 +30,8 @@ export default function ProfileScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { user, profile, loading, signOut } = useAuth();
   const progressVersion = useProgressStore((s) => s.version);
-  const [wordCount, setWordCount] = useState(0);
+  // Null until the glossary has been counted, and if it can't be reached.
+  const [wordCount, setWordCount] = useState<number | null>(null);
   // Streak, XP and achievements: the habit layer from the Practice tab.
   const [progress, setProgress] = useState<ProgressSnapshot | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -90,27 +91,21 @@ export default function ProfileScreen() {
       async function loadProgressCounts() {
         if (!user?.id) {
           if (active) {
-            setWordCount(0);
+            setWordCount(null);
             setProgress(null);
           }
           return;
         }
 
-        try {
-          const [words, snapshot] = await Promise.all([
-            getGlossaryWords(user.id),
-            getProgress(user.id),
-          ]);
-
-          if (!active) return;
-
-          setWordCount(words.length);
-          setProgress(snapshot);
-        } catch {
-          if (active) {
-            setWordCount(0);
-          }
-        }
+        // Loaded apart: the streak and XP live on this phone, so losing the
+        // connection must not take them down with the word count.
+        const [words, snapshot] = await Promise.allSettled([
+          getGlossaryWords(user.id),
+          getProgress(user.id),
+        ]);
+        if (!active) return;
+        if (words.status === 'fulfilled') setWordCount(words.value.length);
+        if (snapshot.status === 'fulfilled') setProgress(snapshot.value);
       }
 
       loadProgressCounts();
@@ -200,7 +195,7 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Total XP</Text>
           </Card>
           <Card style={styles.statCard}>
-            <Text style={styles.statValue}>{wordCount}</Text>
+            <Text style={styles.statValue}>{wordCount ?? '\u2013'}</Text>
             <Text style={styles.statLabel}>Words kept</Text>
           </Card>
         </View>

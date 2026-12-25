@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
@@ -130,11 +130,22 @@ export default function PracticeSessionScreen() {
     return answer.index === correctIndex(question);
   }, [answer, question]);
 
+  // Android's back button skips the ✕, so hold it mid-round and ask there too.
+  const [quitConfirmed, setQuitConfirmed] = useState(false);
+  const midRound = phase === 'playing' || phase === 'review-intro';
+  usePreventRemove(midRound && !quitConfirmed, () => setQuitting(true));
+
   /** Back to wherever the round was opened from, or the Practice tab. */
   const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/play');
   }, [router]);
+
+  // From an effect, not the button: the guard has to be off (one render later)
+  // or leaving gets held again.
+  useEffect(() => {
+    if (quitConfirmed) leave();
+  }, [quitConfirmed, leave]);
 
   // ---- Load -------------------------------------------------------------
   const load = useCallback(
@@ -559,7 +570,7 @@ export default function PracticeSessionScreen() {
               size="sm"
               onPress={() => {
                 setQuitting(false);
-                leave();
+                setQuitConfirmed(true);
               }}
             />
           </Card>
