@@ -11,7 +11,7 @@ import { setAnalyticsAnswer } from '@/src/services/analyticsService';
 const POINTS = [
   {
     title: 'What we’d see',
-    body: 'When you open the app or sign in, how far you get in my tour, and when you play a lesson clip, finish a practice round or review a flashcard. Also your app version, and whether you’re on iPhone, Android or web.',
+    body: 'When you open the app or sign in, whether your account is new, how far you get in my tour, and when you play a lesson clip, finish a practice round or review a flashcard. Also your app version, and whether you’re on iPhone, Android or web.',
   },
   {
     title: 'What we’d never see this way',

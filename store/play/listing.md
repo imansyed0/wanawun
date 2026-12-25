@@ -199,7 +199,7 @@ Keep that account's email confirmed and its password unchanged, or review fails.
 
 ## 5. Data safety form
 
-Based on `site/privacy.html` (last updated 24 December 2026). Answers to give:
+Based on `site/privacy.html` (last updated 25 December 2026). Answers to give:
 
 **Does your app collect or share any of the required user data types?** Yes
 **Is all of the user data collected by your app encrypted in transit?** Yes
