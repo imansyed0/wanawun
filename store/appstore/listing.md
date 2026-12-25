@@ -209,11 +209,9 @@ answers below apply now.
 | Contact Info → Email Address | Yes | Yes | No | App Functionality |
 | User Content → Audio Data (your recordings) | Yes | Yes | No | App Functionality |
 | User Content → Other User Content (words you add) | Yes | Yes | No | App Functionality |
+| User Content → Customer Support (what you send with the feedback button) | Yes | Yes | No | App Functionality |
 | Usage Data → Product Interaction (lesson progress, review schedule; and, if the user agrees, app opens, tour steps and study activity) | Yes | Yes | No | App Functionality, Analytics |
 | Identifiers → User ID | Yes | Yes | No | App Functionality, Analytics |
-
-The in-app feedback form is off in the build to submit. If it is ever turned back
-on, add User Content → Customer Support (linked, App Functionality).
 
 Not collected: location, financial info, health and fitness, contacts, photos,
 browsing history, search history, purchases, device ID, advertising data,
@@ -259,10 +257,10 @@ card. Submit a build made after that is merged.
 Do not mention the game in the description: Apple's 2.3 rules want metadata to
 describe what the app does now.
 
-**The beta feedback button.** Guideline 2.2 rejects apps that present themselves
-as betas. Its form carries a "BETA" badge and mentions TestFlight, so
-`BETA_FEEDBACK_ENABLED` has to be `false` in the build you submit. Build 33 still
-has it on.
+**The feedback button.** Guideline 2.2 rejects apps that present themselves as
+betas, so the button and its form must not say "beta" or mention TestFlight.
+Submit build 35 or later: build 33 has the old "BETA" form, and build 34 has no
+feedback button at all.
 
 **A course that isn't there.** "Let's Learn Kashmiri" is switched off in
 `src/data/courses.ts`, so the listing names three courses. Add it back here only

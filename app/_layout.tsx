@@ -133,9 +133,7 @@ function RootLayoutNav() {
       </Stack>
       {/* WAN-40: always-present quick add to glossary. */}
       <QuickAddFab />
-      {/* TEMPORARY beta feedback button (top right). Gated by
-          BETA_FEEDBACK_ENABLED; delete this line and its import when the beta
-          ends. */}
+      {/* Feedback button (top right). Gated by BETA_FEEDBACK_ENABLED. */}
       <BetaFeedbackButton />
       {/* Mounted here, not in the tabs, so Naani can follow people into a
           lesson instead of vanishing when they open one. */}

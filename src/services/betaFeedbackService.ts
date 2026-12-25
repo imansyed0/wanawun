@@ -60,12 +60,10 @@ async function uploadScreenshot(shot: FeedbackScreenshot): Promise<string> {
 }
 
 /**
- * Send one piece of beta-test feedback, with an optional screenshot. Throws on
+ * Send one piece of feedback, with an optional screenshot. Throws on
  * failure so the caller can keep the typed text (and picked image) on screen
  * and offer a retry — losing someone's words is worse than making them press
  * send twice.
- *
- * TEMPORARY (beta only): delete this file when the beta ends.
  */
 export async function submitBetaFeedback(
   feedback: string,
