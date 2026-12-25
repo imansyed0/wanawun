@@ -114,6 +114,9 @@ function RootLayoutNav() {
         <Stack.Screen name="welcome/level" options={{ headerShown: false }} />
         <Stack.Screen name="welcome/goal" options={{ headerShown: false }} />
         <Stack.Screen name="welcome/reminder" options={{ headerShown: false }} />
+        {/* May we see how you use the app? Asked before an account is made, or once
+            from the index route for people who already have one. */}
+        <Stack.Screen name="welcome/usage" options={{ headerShown: false }} />
         {/* Solid header in the page colour, so the form doesn't show through
             iOS's see-through glass header when it scrolls. */}
         <Stack.Screen name="auth/login" options={{ title: 'Sign In', ...AUTH_HEADER }} />

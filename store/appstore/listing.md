@@ -107,7 +107,7 @@ WHY "WANWUN"
 Wanwun is the song Kashmiri women sing at weddings — voices carrying something forward together. That is the idea.
 
 
-Wanwun is free. There are no ads, no trackers and nothing to buy.
+Wanwun is free. There are no ads and nothing to buy.
 
 If something breaks or a translation is wrong, write to hello@wanwun.org — a real person reads it.
 
@@ -176,8 +176,9 @@ Every screen except the welcome and sign-in screens requires an account.
 
 1. Launch the app and tap "I already have an account".
 2. Sign in with the demo email and password above.
-3. Naani's introductory tour starts automatically — tap through it or tap Skip.
-4. All five tabs (Glossary, Lessons, Practice, Flashcards, Profile) are then reachable.
+3. If the app asks whether it may see how you use it, choose either answer.
+4. Naani's introductory tour starts automatically — tap through it or tap Skip.
+5. All five tabs (Glossary, Lessons, Practice, Flashcards, Profile) are then reachable.
 
 Sign in with Apple and Google Sign-In are also offered but are not needed to review the app.
 
@@ -193,8 +194,12 @@ Lesson audio and text come from koshur.org's public Kashmiri language courses.
 ## 7. App Privacy (nutrition labels)
 
 Drawn from `site/privacy.html`. Nothing is used for tracking and nothing is
-used for advertising, so every item below is "Not used to track you" and
-linked to the user's identity for app functionality only.
+used for advertising, so every item below is "Not used to track you". All of it
+is linked to the user's identity. Two items have a second purpose, Analytics:
+people who agree share how they use the app, through PostHog.
+
+Change the answers in App Store Connect when you submit the first build that has
+a PostHog key in it, not before.
 
 | Data type | Collected | Linked to identity | Used for tracking | Purpose |
 |---|---|---|---|---|
@@ -203,8 +208,8 @@ linked to the user's identity for app functionality only.
 | User Content → Audio Data (your recordings) | Yes | Yes | No | App Functionality |
 | User Content → Other User Content (words you add) | Yes | Yes | No | App Functionality |
 | User Content → Customer Support (what you write in the in-app feedback form) | Yes | Yes | No | App Functionality |
-| Usage Data → Product Interaction (lesson progress, review schedule) | Yes | Yes | No | App Functionality |
-| Identifiers → User ID | Yes | Yes | No | App Functionality |
+| Usage Data → Product Interaction (lesson progress, review schedule; and, if the user agrees, app opens, tour steps and study activity) | Yes | Yes | No | App Functionality, Analytics |
+| Identifiers → User ID | Yes | Yes | No | App Functionality, Analytics |
 
 The feedback form also sends the app version, build number and platform. The
 screenshot button is Android and web only, so Photos stays "not collected" on
@@ -212,7 +217,12 @@ iOS. If that button ever ships on iPhone, declare Photos or Videos here.
 
 Not collected: location, financial info, health and fitness, contacts, photos,
 browsing history, search history, purchases, device ID, advertising data,
-diagnostics. There are no analytics or advertising SDKs in the build.
+diagnostics. There are no advertising SDKs in the build, and no analytics SDK
+either: the app sends a short fixed list of events to PostHog itself
+(`src/services/analyticsService.ts`), only after the user says yes.
+
+This is not "tracking" in Apple's sense (nothing is combined with other companies'
+data or used for ads), so the App Tracking Transparency prompt is not needed.
 
 Account deletion: in-app at Profile → Delete Account, and at
 `https://wanwun.org/delete-account.html`. Apple requires the in-app path to

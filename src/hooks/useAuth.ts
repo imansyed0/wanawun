@@ -6,6 +6,7 @@ import { nativeAppleSignIn } from '@/src/lib/appleSignIn';
 import { emailConfirmationUrl } from '@/src/lib/authRedirect';
 import { clearClipProgressCache } from '@/src/services/clipProgressService';
 import { clearSrsCache } from '@/src/services/srsService';
+import { setAnalyticsUser, trackSignIn } from '@/src/services/analyticsService';
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile } from '@/src/types';
 
@@ -79,6 +80,7 @@ async function beginUser(user: User) {
     return;
   }
   loadedUserId = user.id;
+  setAnalyticsUser(user.id);
   setState({ loading: true });
   const cached = await readCachedProfile(user.id);
   if (loadedUserId !== user.id) return;
@@ -131,6 +133,7 @@ function startAuth() {
       beginUser(session.user);
     } else {
       loadedUserId = null;
+      setAnalyticsUser(null);
       setState({ profile: null, loading: false });
     }
   });
@@ -227,6 +230,7 @@ async function signUp(email: string, password: string, displayName: string) {
     },
   });
   if (error) throw error;
+  if (data.session) trackSignIn(data.session.user);
   return {
     ...data,
     // With email confirmation on, Supabase hides "already registered" to stop
@@ -253,6 +257,7 @@ async function signIn(email: string, password: string) {
     password,
   });
   if (error) throw error;
+  trackSignIn(data.user);
   return data;
 }
 
@@ -273,6 +278,7 @@ async function signInWithGoogle() {
     await nativeGoogleSignOut();
     throw new Error(`Google sign-in was rejected by the server: ${error.message}`);
   }
+  trackSignIn(data.user);
   return data;
 }
 
@@ -293,6 +299,7 @@ async function signInWithApple() {
     });
     throw new Error(`Apple sign-in was rejected by the server: ${error.message}`);
   }
+  trackSignIn(data.user);
 
   // Apple shares the name only the first time, and not in the token, so
   // save it now. Only replace the placeholder; never a name they chose.

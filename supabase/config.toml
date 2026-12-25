@@ -241,3 +241,7 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # The function still resolves the caller with auth.getUser(), since this check
 # also passes for a bare anon key.
 verify_jwt = true
+
+[functions.delete-analytics]
+# Same reasoning as delete-account.
+verify_jwt = true

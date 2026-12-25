@@ -75,7 +75,7 @@ Sign in with email or Google, and your glossary, recordings and review schedule 
 WHY "WANWUN"
 Wanwun is the song Kashmiri women sing at weddings — voices carrying something forward together. That is the idea.
 
-Wanwun is free. There are no ads, no trackers and nothing to buy.
+Wanwun is free. There are no ads and nothing to buy.
 
 If something breaks or a translation is wrong, write to hello@wanwun.org — a real person reads it.
 
@@ -186,8 +186,9 @@ Every screen except the welcome and sign-in screens requires an account.
 
 1. Launch the app, tap "I already have an account".
 2. Sign in with the email and password above.
-3. Naani's introductory tour starts automatically — tap through it or tap Skip.
-4. All five tabs (Glossary, Lessons, Practice, Flashcards, Profile) are then reachable.
+3. If the app asks whether it may see how you use it, choose either answer.
+4. Naani's introductory tour starts automatically — tap through it or tap Skip.
+5. All five tabs (Glossary, Lessons, Practice, Flashcards, Profile) are then reachable.
 
 Google Sign-In is also offered but is not needed to review the app.
 ```
@@ -198,7 +199,7 @@ Keep that account's email confirmed and its password unchanged, or review fails.
 
 ## 5. Data safety form
 
-Based on `site/privacy.html` (last updated 24 December 2026). Answers to give:
+Based on `site/privacy.html` (last updated 25 December 2026). Answers to give:
 
 **Does your app collect or share any of the required user data types?** Yes
 **Is all of the user data collected by your app encrypted in transit?** Yes
@@ -213,14 +214,19 @@ in-app (Profile → Delete Account) and at https://wanwun.org/delete-account.htm
 | App activity → Other user-generated content (glossary words the user adds) | Yes | No | Optional | App functionality |
 | App activity → Other user-generated content (in-app feedback text) | Yes | No | Optional (only if the user sends feedback) | App functionality |
 | Photos and videos → Photos (a screenshot attached to feedback) | Yes | No | Optional (only if the user attaches one) | App functionality |
+| App activity → App interactions (app opens, sign-ins, tour steps and study activity, through PostHog) | Yes | No | Optional (only if the user agrees; off by default) | Analytics |
+| Personal info → User IDs (the account's ID number) | Yes | No | Required | App functionality, Account management, Analytics |
 | App activity → Other actions (lesson/clip progress, review schedule, ELO rating) | Yes | No | Required | App functionality |
 
 Everything else — location, financial info, health, contacts, messages,
 browsing history, device IDs, advertising data — **not collected**.
 
 Notes to keep the form honest:
-- No third-party analytics or advertising SDKs are in the build.
-- Supabase, Google (Sign-In only), Netlify and Expo are service providers /
+- No advertising or analytics SDKs are in the build. If the user agrees, the app
+  sends a short fixed list of events to PostHog itself
+  (`src/services/analyticsService.ts`).
+- Change the form when you release the first build that has a PostHog key in it.
+- Supabase, Google (Sign-In only), PostHog, Netlify and Expo are service providers /
   processors, which Play does not count as "sharing".
 - IP address is processed by the hosting provider for security; Play's form has
   no separate field for it and it is not used for anything else.
