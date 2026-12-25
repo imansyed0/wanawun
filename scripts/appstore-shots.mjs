@@ -4,7 +4,7 @@
  *
  * Each picture is one enlarged piece of the real app (captured from the web
  * build), a short caption, a label pointing at what matters, and Kashmiri
- * motifs: buta (paisley), chinar leaves, lattice, a shawl border, a cusped arch.
+ * motifs: a sozni/aari embroidered border, chinar leaves, lattice, a cusped arch.
  *
  *   npx expo export --platform web --output-dir <dir>, serve it, then
  *   WANWUN_URL=http://localhost:8090 node scripts/appstore-shots.mjs
@@ -39,8 +39,8 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split('
 
 // Drawn on a w x h page, then scaled up by `zoom` to Apple's pixel size.
 const DEVICES = [
-  { name: 'iphone-6.9', w: 1320, h: 2868, zoom: 1, panelTop: 590, title: 132, panelW: 1210 },
-  { name: 'ipad-13', w: 1651.2, h: 2201.6, zoom: 1.25, panelTop: 500, title: 122, panelW: 1330 },
+  { name: 'iphone-6.9', w: 1320, h: 2868, zoom: 1, panelTop: 680, title: 128, panelW: 1210 },
+  { name: 'ipad-13', w: 1651.2, h: 2201.6, zoom: 1.25, panelTop: 555, title: 108, panelW: 1330 },
 ];
 
 const GREEN = '#24574A', RED = '#8E2F2B', BLUE = '#26506B', WALNUT = '#5B3B27';
@@ -218,13 +218,8 @@ function naani(pose, size) {
   return renderToStaticMarkup(React.createElement(mod.exports.Grandmother, { pose, size }));
 }
 
-const BUTA = 'M50 148 C18 148 4 122 4 98 C4 66 34 52 44 30 C49 18 46 8 36 4 C62 2 80 22 76 46 C74 58 96 72 96 100 C96 126 80 148 50 148Z';
 const flower = (x, y, r, petal, heart, n = 8) => `<g transform="translate(${x} ${y})">${Array.from({ length: n }, (_, i) =>
   `<ellipse rx="${r * 0.3}" ry="${r * 0.5}" cy="${-r * 0.55}" fill="${petal}" transform="rotate(${(360 / n) * i})"/>`).join('')}<circle r="${r * 0.3}" fill="${heart}"/></g>`;
-/** Buta: the paisley on Kashmiri shawls, filled with flowers. */
-const buta = (a, b, c) => `<path d="${BUTA}" fill="${a}"/>
-  <path d="${BUTA}" fill="${b}" transform="translate(9 17) scale(.82)"/><path d="${BUTA}" fill="none" stroke="${c}" stroke-width="2.4" stroke-dasharray=".1 6" stroke-linecap="round" transform="translate(5 9) scale(.9)"/>
-  <path d="${BUTA}" fill="${a}" transform="translate(21 40) scale(.58)"/>${flower(50, 101, 21, c, b)}${flower(53, 63, 10, c, b, 6)}`;
 /** Chinar: the five-lobed leaf of Kashmir's plane trees. */
 const chinar = (fill, vein) => {
   const half = [[0, -50], [6, -36], [14, -35], [12, -24], [18, -17], [26, -27], [28, -20], [44, -24], [38, -10], [42, -3], [29, 4], [38, 13], [27, 15], [28, 25], [13, 20], [4, 27]];
@@ -234,23 +229,43 @@ const chinar = (fill, vein) => {
 };
 const at = (x, y, s, inner, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${inner}</g>`;
 
-/** Shawl border: butas and flowers between two lines. */
-function border(w, y, dark) {
-  const n = Math.round(w / 132), step = w / n;
-  return `<g transform="translate(0 ${y})"><rect width="${w}" height="150" fill="${dark}"/><rect y="8" width="${w}" height="5" fill="${GOLD}"/><rect y="137" width="${w}" height="5" fill="${GOLD}"/>
-  ${Array.from({ length: n }, (_, i) => `${at(step * i + step * 0.08, 22, 0.7, i % 2 ? buta(GOLD, '#8E2F2B', IVORY) : buta(IVORY, '#24574A', GOLD))}${flower(step * i + step * 0.86, 75, 19, GOLD, IVORY, 6)}`).join('')}</g>`;
+const BORDER = 124;
+/** Aari: hooked chain stitch, drawn as a row of small open loops. */
+const chain = (d, color, w = 7) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${w * 0.75} ${w * 1.35}"/>
+  <path d="${d}" fill="none" stroke="${color}" stroke-width="${w * 0.4}" stroke-linecap="round"/>`;
+/** Sozni: petals and leaves filled with fine, fanned needle stitches. */
+const petal = (len, wide, a, b, n = 7) => Array.from({ length: n }, (_, i) => {
+  const t = (i / (n - 1)) * 2 - 1, tip = len * (1 - 0.28 * t * t);
+  return `<path d="M${t * wide * 0.25} ${-len * 0.22}Q${t * wide * 0.8} ${-tip * 0.6} ${t * wide * 0.62} ${-tip}" stroke="${i % 2 ? b : a}"/>`;
+}).join('');
+const threads = (inner, w = 3.4) => `<g fill="none" stroke-width="${w}" stroke-linecap="round">${inner}</g>`;
+const blossom = (x, y, r, a, b, heart, n = 6) => `<g transform="translate(${x} ${y})">${Array.from({ length: n }, (_, i) =>
+  `<g transform="rotate(${(360 / n) * i})">${threads(petal(r, r * 0.62, a, b))}</g>`).join('')}<circle r="${r * 0.24}" fill="${heart}"/><circle r="${r * 0.24}" fill="none" stroke="${IVORY}" stroke-width="2.5" stroke-dasharray="2 3"/></g>`;
+const leaf = (x, y, turn, len, a, b) => `<g transform="translate(${x} ${y}) rotate(${turn})">${threads(petal(len, len * 0.5, a, b, 5), 3)}</g>`;
+
+/** Embroidered border: a chain-stitched vine carrying needlework blossoms and leaves. */
+function border(w, dark) {
+  const n = Math.round(w / 330), s = w / n, m = BORDER / 2, dy = 24;
+  const rose = '#E39A86', rust = '#D9763A', sage = '#A9C7A4', leafy = '#7FA98A', sky = '#A8C8D6';
+  const tile = `${chain(`M0 ${m}C${s * 0.12} ${m + dy * 1.7} ${s * 0.38} ${m + dy * 1.7} ${s / 2} ${m}S${s * 0.88} ${m - dy * 1.7} ${s} ${m}`, GOLD)}
+    ${chain(`M${s * 0.07} ${m + 17}c-4 16 -22 14 -20 2`, GOLD, 4)}${chain(`M${s * 0.57} ${m - 17}c-4 -16 -22 -14 -20 -2`, GOLD, 4)}
+    ${leaf(s * 0.1, m + 16, 28, 34, sage, leafy)}${leaf(s * 0.42, m + 14, -24, 34, sage, leafy)}${leaf(s * 0.6, m - 16, 152, 34, sage, leafy)}${leaf(s * 0.92, m - 14, 204, 34, sage, leafy)}
+    ${blossom(s * 0.25, m - 8, 37, IVORY, rose, rust)}${blossom(s * 0.75, m + 8, 37, GOLD, rust, '#8E2F2B')}
+    ${blossom(s * 0.5, m, 17, sky, IVORY, GOLD, 5)}${blossom(s, m, 17, sky, IVORY, GOLD, 5)}${blossom(0, m, 17, sky, IVORY, GOLD, 5)}`;
+  return `<rect width="${w}" height="${BORDER}" fill="${dark}"/>${Array.from({ length: n }, (_, i) => `<g transform="translate(${i * s} 0)">${tile}</g>`).join('')}
+    <rect y="${BORDER - 5}" width="${w}" height="5" fill="${GOLD}"/>`;
 }
 
 function backdrop(d, shot) {
   const star = 'M60 14L73 47L106 60L73 73L60 106L47 73L14 60L47 47Z';
   // On the arch's shoulders, clear of the caption.
   const y = d.panelTop + 20, pair = (art, scale, dx, dy, turn) => at(d.w - dx, y + dy, scale, art, turn) + `<g transform="translate(${dx} ${y + dy}) scale(-1 1)">${at(0, 0, scale, art, turn)}</g>`;
-  const deco = pair(chinar('#E08A3C', '#8E2F2B'), 2.1, 112, 10, 22) + (d.zoom > 1 ? '' : pair(chinar(GOLD, '#8E2F2B'), 1.1, 235, -62, -25));
+  const deco = pair(chinar('#E08A3C', '#8E2F2B'), 1.9, 108, 22, 22);
   return `<svg class="full" viewBox="0 0 ${d.w} ${d.h}" width="${d.w}" height="${d.h}"><defs>
     <pattern id="jaali" width="120" height="120" patternUnits="userSpaceOnUse"><path d="${star}M0 0L47 47M120 0L73 47M0 120L47 73M120 120L73 73" fill="none" stroke="${IVORY}" stroke-width="3"/></pattern>
     <radialGradient id="glow" cx=".5" cy=".12" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
     <rect width="100%" height="100%" fill="${shot.bg}"/><rect width="100%" height="100%" fill="url(#jaali)" opacity=".1"/><rect width="100%" height="100%" fill="url(#glow)"/>
-    ${border(d.w, 0, 'rgba(0,0,0,.28)')}${deco}</svg>`;
+    ${border(d.w, 'rgba(0,0,0,.28)')}${deco}</svg>`;
 }
 
 /** The ivory panel, cut like a carved Kashmiri window. */
@@ -259,7 +274,7 @@ function arch(d) {
   const p = `M0 ${h}V250C0 190 40 176 78 176C80 122 130 96 186 104C206 60 270 44 ${m - 210} 62C${m - 150} 22 ${m - 60} 34 ${m} -34C${m + 60} 34 ${m + 150} 22 ${m + 210} 62C${w - 270} 44 ${w - 206} 60 ${w - 186} 104C${w - 130} 96 ${w - 80} 122 ${w - 78} 176C${w - 40} 176 ${w} 190 ${w} 250V${h}Z`;
   return `<svg class="arch" width="${w}" height="${h}" style="left:${(d.w - w) / 2}px;top:${d.panelTop}px" overflow="visible">
     <path d="${p}" fill="#F5F3EC" stroke="${GOLD}" stroke-width="16"/>
-    ${at(m, 92, 1, flower(0, 0, 46, '#8E2F2B', GOLD) + flower(-92, 26, 27, '#24574A', GOLD, 6) + flower(92, 26, 27, '#24574A', GOLD, 6))}</svg>`;
+    ${at(m, 66, 0.68, flower(0, 0, 46, '#8E2F2B', GOLD) + flower(-92, 26, 27, '#24574A', GOLD, 6) + flower(92, 26, 27, '#24574A', GOLD, 6))}</svg>`;
 }
 
 /** Dal Lake: mountains, a shikara, and Naani up front. */
@@ -326,7 +341,7 @@ function body(d, shot) {
 const pageHtml = (d, shot) => `<style>${font('SG', 700, 'space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}
   *{margin:0;box-sizing:border-box} body{width:${d.w}px;height:${d.h}px;overflow:hidden;position:relative;zoom:${d.zoom > 1 ? d.zoom / 2 : 1}}
   .full{position:absolute;left:0;top:0} .arch,img{position:absolute}
-  h1{position:absolute;top:160px;height:${d.panelTop - 200}px;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center;font:700 ${d.title}px/1.12 SG;letter-spacing:-.02em;color:${IVORY};white-space:nowrap}
+  h1{position:absolute;top:${BORDER}px;height:${d.panelTop - 34 - BORDER}px;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center;font:700 ${d.title}px/1.18 SG;letter-spacing:-.02em;color:${IVORY};white-space:nowrap}
   h1 b{color:${GOLD}}
   .note{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:${shot.bg};color:${IVORY};border:5px solid ${GOLD};font:700 68px/1 SG;padding:28px 42px;border-radius:26px;box-shadow:0 12px 26px rgba(60,30,10,.28);z-index:3}
   .bubble{position:absolute;left:50%;transform:translateX(-50%);background:#fff;border-radius:64px;padding:44px 74px 50px;font:700 78px/1.22 SG;color:#2F3A35;text-align:center;white-space:nowrap;box-shadow:0 16px 40px rgba(20,40,40,.22);z-index:2}
