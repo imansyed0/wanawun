@@ -49,7 +49,7 @@ const GOLD = '#F0BE63', IVORY = '#F9F5EA';
 // `notes`: label, which captured target it points at, and where the label sits
 // relative to that target's centre, in page pixels.
 const SHOTS = [
-  { file: '01-naani', bg: GREEN, title: 'Speak Koshur the<br><b>Kashmiri way</b>' },
+  { file: '01-naani', bg: GREEN, title: 'Learn Kashmiri<br><b>with Naani</b>' },
   { file: '02-hear', bg: RED, title: 'Hear real<br><b>Kashmiri voices</b>', waves: 'play', lead: 190,
     notes: [{ text: 'Listen to a native speaker', to: 'play', dx: 0, dy: -330 }] },
   { file: '03-record', bg: BLUE, title: 'Say it<br><b>out loud</b>', lead: 190, tail: 110,

@@ -1,8 +1,8 @@
 # Product Marketing Context
 
-**Document version:** v21 (one-liner, "What it does" and audience agreed with Iman; the rest is auto-drafted and not yet reviewed)
+**Document version:** v22 (one-liner, "What it does" and audience agreed with Iman; the rest is auto-drafted and not yet reviewed)
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 *`[confirm]` marks an inference. `[gap]` marks something no source answered. Don't use either in public copy until it is resolved.*
 
@@ -10,7 +10,7 @@
 
 ## Product Overview
 
-**One-liner:** Speak Koshur the Kashmiri way.
+**One-liner:** Learn Kashmiri with Naani.
 
 **Pair it with an explainer** (newcomers may not know that Koshur is the Kashmiri language):
 
@@ -286,7 +286,7 @@ There are two voices. Don't put Naani's words in Wanwun's mouth.
 - Social: The warmest Wanwun gets. Naani can appear, clearly as Naani.
 - Reminders: Naani, light and easy to ignore. "Chai and Kashmiri?" Never shame a missed day.
 
-**Terms we own:** Wanwun, Naani, "Speak Koshur the Kashmiri way", "say it back"
+**Terms we own:** Wanwun, Naani, "Learn Kashmiri with Naani", "say it back"
 
 **Never use (and why):**
 
@@ -370,6 +370,7 @@ None found. Skip until there is a reason to run them.
 
 *Newest first. One line per revision: what changed and why.*
 
+- v22 (2026-12-25) — Changed the one-liner from "Speak Koshur the Kashmiri way." to "Learn Kashmiri with Naani."; Iman prefers it.
 - v21 (2026-12-24) — Added launch targets from Iman (App Store December, Google Play January) and logged the TestFlight question as undecided.
 - v20 (2026-12-24) — Closed the open question on Naani's "Salaam": Iman is happy with it.
 - v19 (2026-12-24) — Changed value 5 to "No ads, and we never sell your data" because Iman confirmed PostHog analytics is going ahead (WAN-27).
