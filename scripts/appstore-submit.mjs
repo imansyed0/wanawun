@@ -104,6 +104,14 @@ async function status() {
   say(`App: ${app.attributes.name} (${app.attributes.primaryLocale})`);
   const builds = await get(`builds?filter[app]=${APP}&sort=-uploadedDate&limit=3`);
   say(`Newest builds: ${builds.map((b) => `${b.attributes.version} ${b.attributes.processingState}`).join(', ')}`);
+  for (const v of await get(`apps/${APP}/appStoreVersions?limit=20`)) {
+    say(`Has version ${v.attributes.versionString} (${v.attributes.platform}): ${stateOf(v)}, created ${v.attributes.createdDate}`);
+    for (const x of await get(`appStoreVersions/${v.id}/appStoreVersionLocalizations`)) {
+      const filled = ['description', 'keywords', 'promotionalText', 'supportUrl', 'marketingUrl'].filter((k) => x.attributes[k]);
+      const sets = await get(`appStoreVersionLocalizations/${x.id}/appScreenshotSets`);
+      say(`  ${x.attributes.locale}: ${filled.join(', ') || 'no text'}; ${sets.length} screenshot sets`);
+    }
+  }
   const version = await findVersion();
   if (!version) return say(`Version ${VERSION}: not created yet`);
   const build = await get(`appStoreVersions/${version.id}/build`);
