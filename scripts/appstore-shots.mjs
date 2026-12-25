@@ -39,8 +39,8 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split('
 
 // Drawn on a w x h page, then scaled up by `zoom` to Apple's pixel size.
 const DEVICES = [
-  { name: 'iphone-6.9', w: 1320, h: 2868, zoom: 1, panelTop: 690, panelW: 1210 },
-  { name: 'ipad-13', w: 1651.2, h: 2201.6, zoom: 1.25, panelTop: 560, panelW: 1330 },
+  { name: 'iphone-6.9', w: 1320, h: 2868, zoom: 1, panelTop: 590, title: 132, panelW: 1210 },
+  { name: 'ipad-13', w: 1651.2, h: 2201.6, zoom: 1.25, panelTop: 500, title: 122, panelW: 1330 },
 ];
 
 const GREEN = '#24574A', RED = '#8E2F2B', BLUE = '#26506B', WALNUT = '#5B3B27';
@@ -58,7 +58,7 @@ const SHOTS = [
     notes: [{ text: 'Naani asks', to: 'word', dx: 260, dy: -290 }, { text: 'You answer', to: 'answer', inside: true }] },
   { file: '05-lines', bg: GREEN, title: 'Read it in<br><b>both languages</b>', lead: 150, columns: ['Koshur', 'English'] },
   { file: '06-remember', bg: RED, title: 'Remember<br><b>every word</b>', tail: 260,
-    notes: [{ text: 'It picks when to ask again', to: 'again', dx: -200, dy: 270 }] },
+    notes: [{ text: 'Test yourself', to: 'ratings', dx: 0, dy: 250 }] },
   { file: '07-streak', bg: BLUE, title: 'Keep your<br><b>streak</b>', naani: 'cheer' },
   { file: '08-courses', bg: WALNUT, title: 'Three classic<br><b>audio courses</b>', stack: 3 },
 ];
@@ -149,7 +149,7 @@ const CAPTURES = {
     const vis = (t) => page.getByText(t, { exact: true }).locator('visible=true').first();
     // One well-known word, with a recording to show.
     if (!(await vis('🔊').count()) || !(await page.getByText(SURE).locator('visible=true').count())) return false;
-    await crop(page, '06-remember', [page.getByText(/^REVIEW|^NEW$|^Review/).locator('visible=true').last(), card(vis('Again'), 1), card(vis('Easy'), 1)], { again: card(page.getByText('Good', { exact: true }).locator('visible=true').last(), 1) }, 0, true);
+    await crop(page, '06-remember', [page.getByText(/^REVIEW|^NEW$|^Review/).locator('visible=true').last(), card(vis('Again'), 1), card(vis('Easy'), 1)], { ratings: card(page.getByText('Again', { exact: true }).locator('visible=true').last(), 2) }, 0, true);
   } },
   '07-streak': { route: '/play', async run(page) {
     await crop(page, '07-streak', [card(page.getByText('12-day streak'), 2)], {}, 8);
@@ -312,7 +312,7 @@ function body(d, shot) {
     }
     const half = n.text.length * 20 + 50, lx = Math.min(Math.max(cx + n.dx, d.w / 2 - d.panelW / 2 + half + 40), d.w / 2 + d.panelW / 2 - half - 40), ly = cy + n.dy, up = n.dy < 0;
     const sx = lx + Math.sign(cx - lx) * 90, sy = ly + (up ? 62 : -62), ex = cx + Math.sign(sx - cx) * Math.min(Math.abs(sx - cx), rx * 0.55), ey = cy + (up ? -ry - 14 : ry + 14);
-    svg += `<rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" rx="${Math.min(rx, ry, 60 + (rx - ry < 5 ? 999 : 0))}" fill="none" stroke="#D9661F" stroke-width="13"/>
+    svg += `<rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" rx="${Math.min(rx, ry, 60 + (Math.abs(rx - ry) < 5 ? 999 : 0))}" fill="none" stroke="#D9661F" stroke-width="13"/>
       <path d="M${sx} ${sy}Q${sx} ${(sy + ey) / 2} ${ex} ${ey}" fill="none" stroke="#D9661F" stroke-width="13" stroke-linecap="round" marker-end="url(#tip)"/>`;
     html += `<div class="note" style="left:${lx}px;top:${ly}px">${n.text}</div>`;
   }
@@ -324,14 +324,14 @@ function body(d, shot) {
   return `${html}<svg class="full" width="${d.w}" height="${d.h}"><defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#D9661F"/></marker></defs>${svg}</svg>`;
 }
 
-const pageHtml = (d, shot, i) => `<style>${font('Rozha', 400, 'rozha-one/400Regular/RozhaOne_400Regular.ttf')}${font('SG', 700, 'space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}
+const pageHtml = (d, shot, i) => `<style>${font('SG', 700, 'space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}
   *{margin:0;box-sizing:border-box} body{width:${d.w}px;height:${d.h}px;overflow:hidden;position:relative;zoom:${d.zoom > 1 ? d.zoom / 2 : 1}}
   .full{position:absolute;left:0;top:0} .arch,img{position:absolute}
-  h1{position:absolute;top:160px;height:${d.panelTop - 200}px;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center;font:400 220px/1.04 Rozha;color:${IVORY};white-space:nowrap;text-shadow:0 6px 0 rgba(0,0,0,.25)}
-  h1 b{font-weight:400;color:${GOLD}}
+  h1{position:absolute;top:160px;height:${d.panelTop - 200}px;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center;font:700 ${d.title}px/1.12 SG;letter-spacing:-.02em;color:${IVORY};white-space:nowrap}
+  h1 b{color:${GOLD}}
   .note{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#D9661F;color:#fff;font:700 68px/1 SG;padding:28px 42px;border-radius:26px;box-shadow:0 12px 26px rgba(60,30,10,.28);z-index:3}
   .bubble{position:absolute;left:50%;transform:translateX(-50%);background:#fff;border-radius:64px;padding:44px 74px 50px;font:700 78px/1.22 SG;color:#2F3A35;text-align:center;white-space:nowrap;box-shadow:0 16px 40px rgba(20,40,40,.22);z-index:2}
-  .bubble b{font:400 104px/1.1 Rozha;color:${GREEN}} .bubble:after{content:"";position:absolute;left:50%;bottom:-42px;margin-left:-42px;border:42px solid transparent;border-top-color:#fff;border-bottom:0}
+  .bubble b{font:700 92px/1.2 SG;color:${GREEN}} .bubble:after{content:"";position:absolute;left:50%;bottom:-42px;margin-left:-42px;border:42px solid transparent;border-top-color:#fff;border-bottom:0}
   </style>${backdrop(d, shot, i)}<h1><span>${shot.title}</span></h1>${arch(d)}${body(d, shot)}`;
 
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
@@ -345,12 +345,7 @@ try {
     const page = await browser.newPage({ viewport: { width: Math.round((d.w * d.zoom) / dpr), height: Math.round((d.h * d.zoom) / dpr) }, deviceScaleFactor: dpr });
     for (const [i, shot] of SHOTS.entries()) {
       await page.setContent(pageHtml(d, shot, i));
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        // As big as fits.
-        const h = document.querySelector('h1'), t = h.firstElementChild;
-        for (let px = 220; px > 90 && (t.offsetWidth > h.offsetWidth - 90 || t.offsetHeight > h.offsetHeight); px -= 4) h.style.fontSize = `${px}px`;
-      });
+      await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: path.join(OUT, d.name, 'framed', `${shot.file}.png`) });
     }
     await page.close();
