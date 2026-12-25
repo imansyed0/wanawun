@@ -13,19 +13,25 @@ Everything under a heading, up to the next `## ` heading, is sent as-is.
 
 What's new
 
-• Deleting your account now removes your voice recordings and feedback screenshots too.
-• Koshur Clash is off the Practice tab until it's ready to play.
-• Screens open faster, most of all Lessons and Flashcards.
-• Feedback can include a picture: tap the feedback button, then "Attach a screenshot".
+• Swipe a flashcard to answer it: right for Good, left for Again.
+• Match the pairs shows the whole phrase, however long.
+• Search your glossary with plain letters: "dod" finds dɔd.
+• Words with commas or brackets can be deleted again.
+• Playing the vocabulary cards in Spoken Kashmiri counts towards the lesson.
+• Clearer messages when something can't load, play or record.
+• Deleting your account now removes your voice recordings too.
 
 ## TestFlight
 
-Deleting your account now removes everything tied to it, including your voice recordings. If you signed in with Apple, Apple asks you to confirm first, and Wanwun is then disconnected from your Apple account.
+This build fixes a batch of things that didn't work as they should.
 
-Koshur Clash is off the Practice tab until it's ready to play.
+Deleting your account now also removes everything tied to it, including your voice recordings. If you signed in with Apple, Apple asks you to confirm first. Koshur Clash is off the Practice tab until it's ready to play.
 
 Things worth trying:
-• Open Practice and scroll to the bottom. It should end with your streak and daily quests.
-• Close the app fully and open it again. You should still be signed in, and your glossary should appear quickly.
-• Sign out, then sign back in the way you usually do (Apple, Google or email). Check your words and lesson progress are all there.
-• Only if you have a spare account: record a word, then go to Profile and tap Delete Account. This can't be undone, so please don't use your main account.
+• Flashcards: reveal a card, then swipe it right for Good or left for Again. The play button on the card should still work.
+• Practice: play a Quick practice round until you reach Match the pairs. Longer phrases should show every word.
+• Glossary: search with plain letters. "dod" should find dɔd and "shur" should find šur.
+• Glossary: delete a word that has a comma or brackets in it.
+• Lessons: open Introduction to Spoken Kashmiri, play one of the vocabulary cards and add a word. The lesson should get its tick.
+• Turn on airplane mode and play a recording in your glossary. The button should go back to normal within about 10 seconds.
+• Record a word and switch tabs before you stop. The recording should end and not be kept.
