@@ -110,6 +110,10 @@ async function status() {
       const filled = ['description', 'keywords', 'promotionalText', 'supportUrl', 'marketingUrl'].filter((k) => x.attributes[k]);
       const sets = await get(`appStoreVersionLocalizations/${x.id}/appScreenshotSets`);
       say(`  ${x.attributes.locale}: ${filled.join(', ') || 'no text'}; ${sets.length} screenshot sets`);
+      for (const set of sets) {
+        const pics = await get(`appScreenshotSets/${set.id}/appScreenshots`);
+        say(`  ${set.attributes.screenshotDisplayType}: ${pics.map((p) => `${p.attributes.fileName} ${p.attributes.assetDeliveryState?.state}`).join(', ')}`);
+      }
     }
   }
   const version = await findVersion();
