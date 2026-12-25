@@ -11,7 +11,7 @@ import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
 import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform, Text, TextInput, View } from 'react-native';
+import { Platform, StatusBar, Text, TextInput, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
@@ -83,9 +83,16 @@ export default function RootLayout() {
   return <RootLayoutNav />;
 }
 
-const AUTH_HEADER = {
+// Solid header in the page colour. Without a background colour, iOS 26+ uses a
+// see-through glass header and starts the page underneath it, so a lesson's audio
+// player ended up behind the title and back button. The app only has a light
+// design, so the header stays light when the phone is in dark mode.
+const HEADER_OPTIONS = {
+  headerBackButtonDisplayMode: 'minimal',
   headerStyle: { backgroundColor: Colors.background },
   headerShadowVisible: false,
+  headerTintColor: Colors.primaryDark,
+  headerUserInterfaceStyle: 'light',
 } as const;
 
 function RootLayoutNav() {
@@ -101,10 +108,12 @@ function RootLayoutNav() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <View style={{ flex: 1 }}>
+      {/* Dark clock and battery: every screen is light, even in dark mode. */}
+      <StatusBar barStyle="dark-content" />
       {/* Back buttons are a plain arrow: otherwise iOS labels them with the
           previous screen's route name (e.g. "welcome/reminder"), since the
           welcome screens have no header title. */}
-      <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+      <Stack screenOptions={HEADER_OPTIONS}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* First launch: Naani's welcome, then her level, daily-minutes and (phones
@@ -117,10 +126,8 @@ function RootLayoutNav() {
         {/* May we see how you use the app? Asked before an account is made, or once
             from the index route for people who already have one. */}
         <Stack.Screen name="welcome/usage" options={{ headerShown: false }} />
-        {/* Solid header in the page colour, so the form doesn't show through
-            iOS's see-through glass header when it scrolls. */}
-        <Stack.Screen name="auth/login" options={{ title: 'Sign In', ...AUTH_HEADER }} />
-        <Stack.Screen name="auth/register" options={{ title: 'Create Account', ...AUTH_HEADER }} />
+        <Stack.Screen name="auth/login" options={{ title: 'Sign In' }} />
+        <Stack.Screen name="auth/register" options={{ title: 'Create Account' }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
         <Stack.Screen name="game/lobby" options={{ title: 'Find a Game' }} />
         <Stack.Screen name="game/sync/[id]" options={{ headerShown: false }} />
