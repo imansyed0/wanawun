@@ -45,12 +45,11 @@ NAANI SHOWS YOU AROUND
 The first time you open the app, Naani greets you, asks how much Koshur you already have and how many minutes a day you can give, then walks you through the app herself. You can replay her tour any time from your profile.
 
 AUDIO LESSONS FROM THE CLASSIC COURSES
-Four full courses, sourced from koshur.org and cut into clips short enough to finish on a walk:
+Three full courses, sourced from koshur.org and cut into clips short enough to finish on a walk:
 
 • Introduction to Spoken Kashmiri — Prof. Braj B. Kachru. 50 chapters of functional conversations, narratives and poems.
 • Spoken Kashmiri: A Language Course — Omkar N. Koul.
 • Audio Cassette Course in Kashmiri — CIIL (Central Institute of Indian Languages). 41 programmes on pronunciation, vocabulary and grammar.
-• Let's Learn Kashmiri — Koshur.org. 34 chapters of vocabulary, grammar, conversation and poetry.
 
 The app remembers which clips you have finished.
 
@@ -92,7 +91,7 @@ For the first public release. Beta builds take their notes automatically from
 ```
 First public release of Wanwun.
 
-• Lessons: four classic Kashmiri audio courses, clip by clip
+• Lessons: three classic Kashmiri audio courses, clip by clip
 • Glossary: tap a word in a lesson to save it, or add your own
 • Practice: quick rounds from your glossary, plus Listening, Conversations and Mistakes
 • Streaks, XP, daily quests and badges

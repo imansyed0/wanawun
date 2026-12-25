@@ -1,0 +1,54 @@
+name: App Store submission
+
+# Fills in the App Store Connect draft from store/appstore/, and sends it to App
+# Review only when "submit" is chosen. Only ever started by hand.
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: status looks, prepare fills in the draft, submit sends it to App Review
+        required: true
+        default: status
+        type: choice
+        options:
+          - status
+          - prepare
+          - submit
+      build:
+        description: iOS build number (needed for prepare and submit)
+        required: false
+        type: string
+
+concurrency:
+  group: appstore-submission
+
+jobs:
+  run:
+    name: App Store submission
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run
+        env:
+          STEP: ${{ github.event.inputs.step }}
+          BUILD: ${{ github.event.inputs.build }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          if [ "$STEP" = "status" ]; then
+            node scripts/appstore-submit.mjs status
+          else
+            node scripts/appstore-submit.mjs "$STEP" --build "$BUILD"
+          fi

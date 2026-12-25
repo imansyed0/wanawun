@@ -62,12 +62,11 @@ The first time you open the app, Naani greets you, asks how much Koshur you alre
 
 AUDIO LESSONS FROM THE CLASSIC COURSES
 
-Four full courses, sourced from koshur.org and cut into clips short enough to finish on a walk:
+Three full courses, sourced from koshur.org and cut into clips short enough to finish on a walk:
 
 • Introduction to Spoken Kashmiri — Prof. Braj B. Kachru. 50 chapters of functional conversations, narratives and poems.
 • Spoken Kashmiri: A Language Course — Omkar N. Koul.
 • Audio Cassette Course in Kashmiri — CIIL (Central Institute of Indian Languages). 41 programmes on pronunciation, vocabulary and grammar.
-• Let's Learn Kashmiri — Koshur.org. 34 chapters of vocabulary, grammar, conversation and poetry.
 
 The app remembers which clips you have finished.
 
@@ -120,7 +119,7 @@ Apple shows roughly the first three lines before "more". If you prefer a
 tighter opening, swap the first two paragraphs for:
 
 ```
-Speak Koshur the Kashmiri way. Four classic audio courses, a glossary with native recordings you can speak back to, and practice rounds that take about three minutes.
+Speak Koshur the Kashmiri way. Three classic audio courses, a glossary with native recordings you can speak back to, and practice rounds that take about three minutes.
 ```
 
 ---
@@ -145,10 +144,13 @@ kashmir,mother tongue,heritage,south asia,dialect,phrases,listening,accent,vocab
 
 ## 5. What's New (limit 4000) — for version 1.0.0
 
+Apple has no What's New field on an app's first version, so this is not sent for
+1.0.0. Keep it for the website or the next update.
+
 ```
 First public release of Wanwun.
 
-• Lessons: four classic Kashmiri audio courses, clip by clip
+• Lessons: three classic Kashmiri audio courses, clip by clip
 • Glossary: tap a word in a lesson to save it, or add your own
 • Practice: quick rounds from your glossary, plus Listening, Conversations and Mistakes
 • Streaks, XP, daily quests and badges
@@ -198,8 +200,8 @@ used for advertising, so every item below is "Not used to track you". All of it
 is linked to the user's identity. Two items have a second purpose, Analytics:
 people who agree share how they use the app, through PostHog.
 
-Change the answers in App Store Connect when you submit the first build that has
-a PostHog key in it, not before.
+Production builds have the PostHog key (seen in build 33's log), so the Analytics
+answers below apply now.
 
 | Data type | Collected | Linked to identity | Used for tracking | Purpose |
 |---|---|---|---|---|
@@ -207,13 +209,11 @@ a PostHog key in it, not before.
 | Contact Info → Email Address | Yes | Yes | No | App Functionality |
 | User Content → Audio Data (your recordings) | Yes | Yes | No | App Functionality |
 | User Content → Other User Content (words you add) | Yes | Yes | No | App Functionality |
-| User Content → Customer Support (what you write in the in-app feedback form) | Yes | Yes | No | App Functionality |
 | Usage Data → Product Interaction (lesson progress, review schedule; and, if the user agrees, app opens, tour steps and study activity) | Yes | Yes | No | App Functionality, Analytics |
 | Identifiers → User ID | Yes | Yes | No | App Functionality, Analytics |
 
-The feedback form also sends the app version, build number and platform. The
-screenshot button is Android and web only, so Photos stays "not collected" on
-iOS. If that button ever ships on iPhone, declare Photos or Videos here.
+The in-app feedback form is off in the build to submit. If it is ever turned back
+on, add User Content → Customer Support (linked, App Functionality).
 
 Not collected: location, financial info, health and fitness, contacts, photos,
 browsing history, search history, purchases, device ID, advertising data,
@@ -232,29 +232,39 @@ exist and be reachable — it does.
 
 ## 8. Screenshots
 
-App Store Connect needs 6.9" (or 6.7") iPhone screenshots; iPad shots are
-required only if the listing claims iPad support — and `app.json` sets
-`supportsTablet: true`, so either produce iPad captures or turn that off before
-submitting.
+Eight per device, in `store/appstore/screenshots/`, uploaded in file-name order:
 
-The Play set in `store/play/screenshots/` is 1080×1920 and comes from the web
-build, so it is the wrong aspect ratio for App Store Connect and shows no iOS
-chrome. Recapture on an iOS simulator at the required sizes; the eight screens
-and captions in `store/play/screenshots/captions.md` are still the right
-running order.
+- `iphone-6.9/framed/`: 1320×2868
+- `ipad-13/framed/`: 2064×2752, required because `app.json` sets `supportsTablet: true`
 
-Required iPhone size: 1320×2868 or 2868×1320 (6.9"), or 1290×2796 (6.7").
-Required iPad size, if you keep tablet support: 2064×2752 (13").
+They come from the web build at Apple's sizes, so they show the real screens but
+no iOS status bar. Retake them after a visible change, with the web app running
+and a test account in the environment. If the dev server (`npx expo start --web`)
+shows error screens under load, the script stops; serve an `npx expo export
+--platform web` build instead and set `WANWUN_URL` to it.
+
+```bash
+node scripts/appstore-shots.mjs
+```
 
 ---
 
-## 9. Two things that can get this rejected
+## 9. Things that can get this rejected
 
 **The "Koshur Clash" card.** Guideline 2.1 covers visible features that do not
 work, so https://github.com/imansyed0/wanawun/pull/58 hides the "COMING SOON"
 card. Submit a build made after that is merged.
 Do not mention the game in the description: Apple's 2.3 rules want metadata to
 describe what the app does now.
+
+**The beta feedback button.** Guideline 2.2 rejects apps that present themselves
+as betas. Its form carries a "BETA" badge and mentions TestFlight, so
+`BETA_FEEDBACK_ENABLED` has to be `false` in the build you submit. Build 33 still
+has it on.
+
+**A course that isn't there.** "Let's Learn Kashmiri" is switched off in
+`src/data/courses.ts`, so the listing names three courses. Add it back here only
+when it is back in the app.
 
 **Sign in with Apple.** Guideline 4.8 applies because Google Sign-In is offered.
 The app now shows Apple's button on iPhone and iPad; check that it works in the
@@ -271,3 +281,20 @@ exact build you submit.
 - `app.config.js` strips the local-network / Bonjour keys from anything EAS
   builds outside the `development` profile, so a production build will not
   prompt reviewers for local-network access.
+
+---
+
+## 11. Filling in App Store Connect and submitting
+
+`scripts/appstore-submit.mjs` reads sections 1 to 4 and 6 of this file. Run it from the
+**App Store submission** workflow on GitHub, which has the App Store Connect key:
+
+1. `status`: shows what App Store Connect has now. Changes nothing.
+2. `prepare`: fills in the draft (text, categories, screenshots, review notes,
+   build). Nothing goes to Apple's reviewers.
+3. `submit`: sends the draft to App Review. Once approved, the app waits for you
+   to press Release.
+
+By hand in App Store Connect, because the script does not do them: App Privacy
+(section 7), the age rating questions, price and availability, content rights,
+and the review contact and demo account.
