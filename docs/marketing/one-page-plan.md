@@ -46,7 +46,8 @@
 
 ## Launch: one announcement (suggested, Iman to decide)
 
-- Put the iPhone app on the App Store quietly, as soon as it's ready.
+- **Decide first whether to ask Apple to feature Wanwun.** It's free, but needs at least 2 to 3 weeks' notice. Going live quietly first may use up that chance **(guess)**.
+- If not, put the iPhone app on the App Store quietly, as soon as it's ready.
 - Announce once, when Android is live too. Homepage sign-ups expect one launch email, and Android people could act on it.
 - Before PostHog goes live, take "no trackers" out of both store listings.
 
