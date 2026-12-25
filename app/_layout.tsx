@@ -127,7 +127,8 @@ function RootLayoutNav() {
         <Stack.Screen name="game/async/list" options={{ title: 'My Games' }} />
         <Stack.Screen name="game/async/[id]" options={{ title: 'Koshur Messenger' }} />
         <Stack.Screen name="game/async/new" options={{ title: 'New Messenger Game', presentation: 'modal' }} />
-        <Stack.Screen name="lessons/[courseId]/[lessonId]" options={{ title: 'Lesson' }} />
+        {/* Draws its own top bar: iOS 26+'s native bar sat over the player. */}
+        <Stack.Screen name="lessons/[courseId]/[lessonId]" options={{ title: 'Lesson', headerShown: false }} />
         <Stack.Screen name="lessons/[id]" options={{ title: 'Lesson', headerShown: false }} />
         <Stack.Screen name="practice/[mode]" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>
