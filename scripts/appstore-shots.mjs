@@ -241,12 +241,11 @@ function border(w, y, dark) {
   ${Array.from({ length: n }, (_, i) => `${at(step * i + step * 0.08, 22, 0.7, i % 2 ? buta(GOLD, '#8E2F2B', IVORY) : buta(IVORY, '#24574A', GOLD))}${flower(step * i + step * 0.86, 75, 19, GOLD, IVORY, 6)}`).join('')}</g>`;
 }
 
-function backdrop(d, shot, i) {
+function backdrop(d, shot) {
   const star = 'M60 14L73 47L106 60L73 73L60 106L47 73L14 60L47 47Z';
   // On the arch's shoulders, clear of the caption.
   const y = d.panelTop + 20, pair = (art, scale, dx, dy, turn) => at(d.w - dx, y + dy, scale, art, turn) + `<g transform="translate(${dx} ${y + dy}) scale(-1 1)">${at(0, 0, scale, art, turn)}</g>`;
-  const deco = i % 2 ? pair(chinar('#E08A3C', '#8E2F2B'), 2.1, 112, 10, 22) + (d.zoom > 1 ? '' : pair(chinar(GOLD, '#8E2F2B'), 1.1, 235, -62, -25))
-    : pair(buta(GOLD, '#8E2F2B', IVORY), 1.45, 165, -95, 8);
+  const deco = pair(chinar('#E08A3C', '#8E2F2B'), 2.1, 112, 10, 22) + (d.zoom > 1 ? '' : pair(chinar(GOLD, '#8E2F2B'), 1.1, 235, -62, -25));
   return `<svg class="full" viewBox="0 0 ${d.w} ${d.h}" width="${d.w}" height="${d.h}"><defs>
     <pattern id="jaali" width="120" height="120" patternUnits="userSpaceOnUse"><path d="${star}M0 0L47 47M120 0L73 47M0 120L47 73M120 120L73 73" fill="none" stroke="${IVORY}" stroke-width="3"/></pattern>
     <radialGradient id="glow" cx=".5" cy=".12" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
@@ -324,7 +323,7 @@ function body(d, shot) {
   return `${html}<svg class="full" width="${d.w}" height="${d.h}"><defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${shot.bg}"/></marker></defs>${svg}</svg>`;
 }
 
-const pageHtml = (d, shot, i) => `<style>${font('SG', 700, 'space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}
+const pageHtml = (d, shot) => `<style>${font('SG', 700, 'space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}
   *{margin:0;box-sizing:border-box} body{width:${d.w}px;height:${d.h}px;overflow:hidden;position:relative;zoom:${d.zoom > 1 ? d.zoom / 2 : 1}}
   .full{position:absolute;left:0;top:0} .arch,img{position:absolute}
   h1{position:absolute;top:160px;height:${d.panelTop - 200}px;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center;font:700 ${d.title}px/1.12 SG;letter-spacing:-.02em;color:${IVORY};white-space:nowrap}
@@ -332,7 +331,7 @@ const pageHtml = (d, shot, i) => `<style>${font('SG', 700, 'space-grotesk/700Bol
   .note{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:${shot.bg};color:${IVORY};border:5px solid ${GOLD};font:700 68px/1 SG;padding:28px 42px;border-radius:26px;box-shadow:0 12px 26px rgba(60,30,10,.28);z-index:3}
   .bubble{position:absolute;left:50%;transform:translateX(-50%);background:#fff;border-radius:64px;padding:44px 74px 50px;font:700 78px/1.22 SG;color:#2F3A35;text-align:center;white-space:nowrap;box-shadow:0 16px 40px rgba(20,40,40,.22);z-index:2}
   .bubble b{font:700 92px/1.2 SG;color:${GREEN}} .bubble:after{content:"";position:absolute;left:50%;bottom:-42px;margin-left:-42px;border:42px solid transparent;border-top-color:#fff;border-bottom:0}
-  </style>${backdrop(d, shot, i)}<h1><span>${shot.title}</span></h1>${arch(d)}${body(d, shot)}`;
+  </style>${backdrop(d, shot)}<h1><span>${shot.title}</span></h1>${arch(d)}${body(d, shot)}`;
 
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
 const browser = await chromium.launch({ proxy, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
@@ -343,8 +342,8 @@ try {
     // iPad: a 2x page with the drawing zoomed to fit, so the pixels come out exact.
     const dpr = d.zoom > 1 ? 2 : 1;
     const page = await browser.newPage({ viewport: { width: Math.round((d.w * d.zoom) / dpr), height: Math.round((d.h * d.zoom) / dpr) }, deviceScaleFactor: dpr });
-    for (const [i, shot] of SHOTS.entries()) {
-      await page.setContent(pageHtml(d, shot, i));
+    for (const shot of SHOTS) {
+      await page.setContent(pageHtml(d, shot));
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: path.join(OUT, d.name, 'framed', `${shot.file}.png`) });
     }
