@@ -88,7 +88,7 @@ Keep a daily streak, earn XP, finish three small quests a day and collect badges
 
 SAY IT OUT LOUD
 
-Record yourself saying a word, then play it back against the native audio. Your recordings are saved to your account, so you can listen again later.
+Record yourself saying a word, then play it back and hear how you sound. Your recordings are saved to your account, so you can listen again later.
 
 
 FLASHCARDS THAT KNOW WHEN TO ASK
@@ -155,7 +155,7 @@ First public release of Wanwun.
 • Practice: quick rounds from your glossary, plus Listening, Conversations and Mistakes
 • Streaks, XP, daily quests and badges
 • Flashcards: spaced repetition, both ways
-• Record yourself and compare with native audio
+• Record yourself saying a word and play it back
 • Naani's guided tour when you first open the app
 
 Tell us what breaks: hello@wanwun.org
@@ -185,7 +185,7 @@ Every screen except the welcome and sign-in screens requires an account.
 Sign in with Apple and Google Sign-In are also offered but are not needed to review the app.
 
 The app records audio only when you tap the record button on a glossary word,
-so you can compare your pronunciation with the native recording. Recordings are
+so you can play your own pronunciation back. Recordings are
 saved to the user's account.
 
 Lesson audio and text come from koshur.org's public Kashmiri language courses.
@@ -237,8 +237,10 @@ Eight per device, in `store/appstore/screenshots/`, uploaded in file-name order:
 - `iphone-6.9/framed/`: 1320×2868
 - `ipad-13/framed/`: 2064×2752, required because `app.json` sets `supportsTablet: true`
 
-They come from the web build at Apple's sizes, so they show the real screens but
-no iOS status bar. Retake them after a visible change, with the web app running
+Each one enlarges a real piece of the app (captured from the web build, kept in
+`crops/`) under a short caption, with labels pointing at what matters and Kashmiri
+motifs around it. The 12-day streak is staged, and leftover test words on the test
+account are filtered out. Retake them after a visible change, with the web app running
 and a test account in the environment. If the dev server (`npx expo start --web`)
 shows error screens under load, the script stops; serve an `npx expo export
 --platform web` build instead and set `WANWUN_URL` to it.

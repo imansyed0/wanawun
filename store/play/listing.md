@@ -63,7 +63,7 @@ A REASON TO COME BACK TOMORROW
 Keep a daily streak, earn XP, finish three small quests a day and collect badges. If you would like a nudge, Naani can remind you at a time you choose.
 
 SAY IT OUT LOUD
-Record yourself saying a word, then play it back against the native audio. Your recordings are saved to your account, so you can listen again later.
+Record yourself saying a word, then play it back and hear how you sound. Your recordings are saved to your account, so you can listen again later.
 
 FLASHCARDS THAT KNOW WHEN TO ASK
 Spaced repetition in both directions, Kashmiri to English and English to Kashmiri. A word you keep missing comes back sooner, and a word you know gets out of your way.
@@ -96,7 +96,7 @@ First public release of Wanwun.
 • Practice: quick rounds from your glossary, plus Listening, Conversations and Mistakes
 • Streaks, XP, daily quests and badges
 • Flashcards: spaced repetition, both ways
-• Record yourself and compare with native audio
+• Record yourself saying a word and play it back
 • Naani's guided tour when you first open the app
 
 Tell us what breaks: hello@wanwun.org
