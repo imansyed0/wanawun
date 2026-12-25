@@ -16,7 +16,7 @@ import { useTutorialStore } from '@/src/stores/tutorialStore';
  * src/services/betaFeedbackService.ts, the import + <BetaFeedbackButton /> in
  * app/_layout.tsx, and the public.beta_feedback table (migration 011).
  */
-export const BETA_FEEDBACK_ENABLED = true;
+export const BETA_FEEDBACK_ENABLED: boolean = false;
 
 // Route groups whose own top-right is taken, or where a floating button would
 // sit on a native stack header: the lesson player's "koshur.org ↗" link, the

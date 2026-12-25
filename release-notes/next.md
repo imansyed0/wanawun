@@ -28,6 +28,8 @@ This build fixes a batch of things that didn't work as they should.
 
 Deleting your account now also removes everything tied to it, including your voice recordings. If you signed in with Apple, Apple asks you to confirm first. Koshur Clash is off the Practice tab until it's ready to play.
 
+The feedback button is gone too, ready for the App Store. Take a screenshot and TestFlight will offer to send it to us, or write to hello@wanwun.org.
+
 Naani now asks whether we may see how you use the app. Nothing is sent unless you say yes, and it never includes your name, words or recordings.
 
 Things worth trying:
