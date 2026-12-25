@@ -306,22 +306,22 @@ function body(d, shot) {
   for (const n of shot.notes ?? []) {
     const t = meta.at[n.to], cx = x + t.x * W, cy = y + t.y * H, rx = (t.w * W) / 2 + 20, ry = (t.h * H) / 2 + 20;
     if (n.inside) {
-      svg += `<rect x="${cx - rx + 8}" y="${cy - ry + 8}" width="${rx * 2 - 16}" height="${ry * 2 - 16}" rx="50" fill="none" stroke="#D9661F" stroke-width="13"/>`;
+      svg += `<rect x="${cx - rx + 8}" y="${cy - ry + 8}" width="${rx * 2 - 16}" height="${ry * 2 - 16}" rx="50" fill="none" stroke="${shot.bg}" stroke-width="13"/>`;
       html += `<div class="note" style="left:${cx + rx - (d.zoom > 1 ? 110 : 270)}px;top:${cy}px">${n.text}</div>`;
       continue;
     }
     const half = n.text.length * 20 + 50, lx = Math.min(Math.max(cx + n.dx, d.w / 2 - d.panelW / 2 + half + 40), d.w / 2 + d.panelW / 2 - half - 40), ly = cy + n.dy, up = n.dy < 0;
     const sx = lx + Math.sign(cx - lx) * 90, sy = ly + (up ? 62 : -62), ex = cx + Math.sign(sx - cx) * Math.min(Math.abs(sx - cx), rx * 0.55), ey = cy + (up ? -ry - 14 : ry + 14);
-    svg += `<rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" rx="${Math.min(rx, ry, 60 + (Math.abs(rx - ry) < 5 ? 999 : 0))}" fill="none" stroke="#D9661F" stroke-width="13"/>
-      <path d="M${sx} ${sy}Q${sx} ${(sy + ey) / 2} ${ex} ${ey}" fill="none" stroke="#D9661F" stroke-width="13" stroke-linecap="round" marker-end="url(#tip)"/>`;
+    svg += `<rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" rx="${Math.min(rx, ry, 60 + (Math.abs(rx - ry) < 5 ? 999 : 0))}" fill="none" stroke="${shot.bg}" stroke-width="13"/>
+      <path d="M${sx} ${sy}Q${sx} ${(sy + ey) / 2} ${ex} ${ey}" fill="none" stroke="${shot.bg}" stroke-width="13" stroke-linecap="round" marker-end="url(#tip)"/>`;
     html += `<div class="note" style="left:${lx}px;top:${ly}px">${n.text}</div>`;
   }
   if (shot.waves) {
     const t = meta.at[shot.waves], cx = x + t.x * W, cy = y + t.y * H, r = (t.w * W) / 2;
-    for (const s of [-1, 1]) for (const k of [1, 2]) svg += `<path d="M${cx + s * (r + 30 + k * 46)} ${cy - 45 * k - 25}q${s * 44 * k * 0.8} ${45 * k + 25} 0 ${90 * k + 50}" fill="none" stroke="#D9661F" stroke-width="16" stroke-linecap="round"/>`;
+    for (const s of [-1, 1]) for (const k of [1, 2]) svg += `<path d="M${cx + s * (r + 30 + k * 46)} ${cy - 45 * k - 25}q${s * 44 * k * 0.8} ${45 * k + 25} 0 ${90 * k + 50}" fill="none" stroke="${shot.bg}" stroke-width="16" stroke-linecap="round"/>`;
   }
   if (shot.columns) html += shot.columns.map((c, i) => `<div class="note" style="left:${x + W * (i ? 0.78 : 0.27)}px;top:${y - 85}px">${c}</div>`).join('');
-  return `${html}<svg class="full" width="${d.w}" height="${d.h}"><defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#D9661F"/></marker></defs>${svg}</svg>`;
+  return `${html}<svg class="full" width="${d.w}" height="${d.h}"><defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${shot.bg}"/></marker></defs>${svg}</svg>`;
 }
 
 const pageHtml = (d, shot, i) => `<style>${font('SG', 700, 'space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf')}
@@ -329,7 +329,7 @@ const pageHtml = (d, shot, i) => `<style>${font('SG', 700, 'space-grotesk/700Bol
   .full{position:absolute;left:0;top:0} .arch,img{position:absolute}
   h1{position:absolute;top:160px;height:${d.panelTop - 200}px;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center;font:700 ${d.title}px/1.12 SG;letter-spacing:-.02em;color:${IVORY};white-space:nowrap}
   h1 b{color:${GOLD}}
-  .note{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#D9661F;color:#fff;font:700 68px/1 SG;padding:28px 42px;border-radius:26px;box-shadow:0 12px 26px rgba(60,30,10,.28);z-index:3}
+  .note{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:${shot.bg};color:${IVORY};border:5px solid ${GOLD};font:700 68px/1 SG;padding:28px 42px;border-radius:26px;box-shadow:0 12px 26px rgba(60,30,10,.28);z-index:3}
   .bubble{position:absolute;left:50%;transform:translateX(-50%);background:#fff;border-radius:64px;padding:44px 74px 50px;font:700 78px/1.22 SG;color:#2F3A35;text-align:center;white-space:nowrap;box-shadow:0 16px 40px rgba(20,40,40,.22);z-index:2}
   .bubble b{font:700 92px/1.2 SG;color:${GREEN}} .bubble:after{content:"";position:absolute;left:50%;bottom:-42px;margin-left:-42px;border:42px solid transparent;border-top-color:#fff;border-bottom:0}
   </style>${backdrop(d, shot, i)}<h1><span>${shot.title}</span></h1>${arch(d)}${body(d, shot)}`;
