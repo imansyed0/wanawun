@@ -19,6 +19,7 @@ import {
   Spacing,
 } from '@/src/constants/theme';
 import { wordContentKey } from '@/src/services/srsService';
+import { matchesWordSearch } from '@/src/lib/dictionary';
 import type { FlashcardFolder } from '@/src/services/flashcardFolderService';
 import type { WordEntry } from '@/src/types';
 
@@ -54,13 +55,10 @@ export function FolderSheet({ folder, isNew, words, onSave, onDelete, onClose }:
     setConfirmingDelete(false);
   }, [folder]);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return words;
-    return words.filter(
-      (word) => word.english.toLowerCase().includes(q) || word.kashmiri.toLowerCase().includes(q)
-    );
-  }, [query, words]);
+  const shown = useMemo(
+    () => words.filter((word) => matchesWordSearch(word, query)),
+    [query, words]
+  );
 
   if (!folder) return null;
 

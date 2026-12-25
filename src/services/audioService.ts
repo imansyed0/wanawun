@@ -290,10 +290,19 @@ function detectAudioFormatFromBytes(
   };
 }
 
-/** Play audio from a URL, stopping any currently playing sound */
+/** How long a clip may take to load before it's treated as failed. */
+const LOAD_TIMEOUT_MS = 10000;
+
+/**
+ * Play audio from a URL, stopping any currently playing sound.
+ *
+ * onFinish runs once playback is over, whether the clip played out or never
+ * loaded, so a button showing "playing" always resets. Pass onError as well to
+ * tell the learner about the second case; it runs just after onFinish.
+ */
 export async function playAudio(
   url: string,
-  options?: { onFinish?: () => void; tag?: string }
+  options?: { onFinish?: () => void; onError?: () => void; tag?: string }
 ): Promise<void> {
   const tag = options?.tag ?? 'playAudio';
   await stopAudio();
@@ -320,18 +329,37 @@ export async function playAudio(
 
   const detachVerbose = attachVerbosePlaybackLogging(sound, url, tag);
 
+  let loadTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const end = (failed: boolean) => {
+    clearTimeout(loadTimer);
+    detachVerbose();
+    // Stopped, or replaced by another clip: its callbacks are no longer wanted.
+    if (_sound !== sound) return;
+    try {
+      sound.remove();
+    } catch {}
+    _sound = null;
+    const finish = _onAudioFinish;
+    _onAudioFinish = null;
+    finish?.();
+    if (failed) options?.onError?.();
+  };
+
+  // A clip that can't be fetched (no signal, missing file) never reports
+  // didJustFinish, which used to leave its button on Stop for good.
+  loadTimer = setTimeout(() => {
+    if (!sound.isLoaded) end(true);
+  }, LOAD_TIMEOUT_MS);
+
   sound.addListener('playbackStatusUpdate', (status) => {
+    if (status.isLoaded) clearTimeout(loadTimer);
     if (status.didJustFinish) {
-      detachVerbose();
-      try {
-        sound.remove();
-      } catch {}
-      if (_sound === sound) {
-        _sound = null;
-      }
-      const finish = _onAudioFinish;
-      _onAudioFinish = null;
-      finish?.();
+      end(false);
+    } else if (Platform.OS === 'web' && !status.isLoaded && !status.playing) {
+      // Web only reports isLoaded:false from the media element's error event.
+      // Native reports it while still loading too, so there the timer decides.
+      end(true);
     }
   });
 
@@ -341,6 +369,7 @@ export async function playAudio(
     const msg = `[audio:${tag}] sound.play() threw ${formatLogArg({ url, err: err?.message ?? String(err) })}`;
     console.error(msg);
     pushAudioLog(msg);
+    clearTimeout(loadTimer);
     detachVerbose();
     throw err;
   }
@@ -424,6 +453,24 @@ export async function stopRecording(recording: AudioRecorder): Promise<string> {
   } finally {
     await setAudioModeAsync(PLAYBACK_AUDIO_MODE);
   }
+}
+
+/** Stop a recording and throw it away, e.g. when the learner leaves the screen. */
+export async function discardRecording(recording: AudioRecorder): Promise<void> {
+  try {
+    await stopRecording(recording);
+  } catch {
+    // Nothing worth keeping either way.
+  } finally {
+    releaseRecording(recording);
+  }
+}
+
+/** What to tell the learner when startRecording throws. */
+export function recordingStartMessage(error: unknown): string {
+  return /permission/i.test(error instanceof Error ? error.message : '')
+    ? 'Allow microphone access to record how the word sounds.'
+    : "Couldn't start recording. Please try again.";
 }
 
 /** Free a recorder once its recording has been uploaded or thrown away. */

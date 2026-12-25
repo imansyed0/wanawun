@@ -184,8 +184,10 @@ export default function FlashcardsScreen() {
     [current, nowTick]
   );
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadCards = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       // The glossary and the saved review state load side by side.
       const words = getGlossaryWords(user?.id);
@@ -213,6 +215,7 @@ export default function FlashcardsScreen() {
       setPlayingId(null);
       swipeX.setValue(0);
     } catch {
+      setLoadFailed(true);
       setDeck([]);
       setCurrentKey(null);
       setRevealed(false);
@@ -420,50 +423,26 @@ export default function FlashcardsScreen() {
     }).start();
   }, [swipeX]);
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => revealed,
-      onStartShouldSetPanResponderCapture: () => revealed,
-      onMoveShouldSetPanResponder: (_evt, gestureState) =>
-        revealed &&
-        Math.abs(gestureState.dx) > 2 &&
-        Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 0.75,
-      onMoveShouldSetPanResponderCapture: (_evt, gestureState) =>
-        revealed &&
-        Math.abs(gestureState.dx) > 2 &&
-        Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 0.75,
-      onPanResponderGrant: () => {
-        swipeX.stopAnimation();
-      },
-      onPanResponderMove: (_evt, gestureState) => {
-        if (!revealed) {
-          swipeX.setValue(0);
-          return;
-        }
+  // Rebuilt whenever what it closes over changes. Kept in a ref from the first
+  // render, it only ever saw an unrevealed card, and ignored every swipe.
+  const panResponder = useMemo(() => {
+    // Only a sideways drag is a swipe; a tap still reaches the play button.
+    const isSwipe = (dx: number, dy: number) =>
+      revealed && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 0.75;
 
-        swipeX.setValue(gestureState.dx);
-      },
-      onPanResponderRelease: (_evt, gestureState) => {
-        if (!revealed) {
-          swipeX.setValue(0);
-          return;
-        }
-
-        if (gestureState.dx > swipeThreshold) {
-          animateSwipe('good');
-          return;
-        }
-
-        if (gestureState.dx < -swipeThreshold) {
-          animateSwipe('again');
-          return;
-        }
-
-        resetSwipe();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_evt, { dx, dy }) => isSwipe(dx, dy),
+      onMoveShouldSetPanResponderCapture: (_evt, { dx, dy }) => isSwipe(dx, dy),
+      onPanResponderGrant: () => swipeX.stopAnimation(),
+      onPanResponderMove: (_evt, { dx }) => swipeX.setValue(dx),
+      onPanResponderRelease: (_evt, { dx }) => {
+        if (dx > swipeThreshold) animateSwipe('good');
+        else if (dx < -swipeThreshold) animateSwipe('again');
+        else resetSwipe();
       },
       onPanResponderTerminate: resetSwipe,
-    })
-  ).current;
+    });
+  }, [animateSwipe, resetSwipe, revealed, swipeThreshold, swipeX]);
 
   const showsKashmiriPrompt = current?.direction === 'k2e';
   const promptLabel = showsKashmiriPrompt ? 'Kashmiri' : 'English';
@@ -698,6 +677,18 @@ export default function FlashcardsScreen() {
         <View style={styles.deckArea}>
           {loading ? (
             <Loader />
+          ) : loadFailed ? (
+            <View style={styles.centeredState}>
+              <Text style={styles.emptyText}>
+                Couldn&apos;t load your flashcards. Check your connection and try again.
+              </Text>
+              <Button
+                title="Try again"
+                variant="outline"
+                onPress={loadCards}
+                style={styles.reviewAheadButton}
+              />
+            </View>
           ) : deck.length === 0 ? (
             <View style={styles.centeredState}>
               <Text style={styles.emptyText}>
@@ -1177,6 +1168,8 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   topCardFrame: {
+    // On web, a swipe that starts on a word would select it and be cancelled.
+    userSelect: 'none',
     width: '100%',
     flex: 1,
   },
